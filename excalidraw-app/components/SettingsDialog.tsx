@@ -324,7 +324,7 @@ const CanvasTab = ({ onClose }: { onClose: () => void }) => {
         <Switch on={s.autosave} label={tr("Autosave")} onChange={(v) => updateSettings({ autosave: v })} />
       </Row>
       <div className="as-section__head as-head2"><h3>{tr("Interface layout")}</h3></div>
-      <Row title={tr("Move toolbars and panels")} hint={tr("Move the pointer over a toolbar or panel and drag the small grip that appears on its top edge.")}>
+      <Row title={tr("Move toolbars and panels")} hint={tr("Drag the dotted handle on the drawing toolbar (left end) or on the properties panel (top edge).")}>
         <button type="button" className="as-btn" onClick={() => { setLayoutEditing(!editing); if (!editing) { onClose(); } }}>
           {editing ? tr("Done") : tr("Edit layout")}
         </button>

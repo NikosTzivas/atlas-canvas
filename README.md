@@ -1,10 +1,16 @@
 # Atlas Canvas
 
+[![CI](https://github.com/NikosTzivas/atlas-canvas/actions/workflows/ci.yml/badge.svg)](https://github.com/NikosTzivas/atlas-canvas/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0f9d6b.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-interactive-2878cc.svg)](https://nikostzivas.github.io/atlas-canvas/)
+
 Atlas Canvas is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw) designed for very large, image-heavy canvases: files of hundreds of megabytes with thousands of embedded images. It adds on-demand image loading, a project browser, crash-safe autosave, a themable interface in English and Greek, and a macOS desktop app with Telegram reminders.
 
 Interactive documentation (memory model, theme preview, autosave walkthrough): <https://nikostzivas.github.io/atlas-canvas/>. The same page is in [`docs/index.html`](docs/index.html).
 
 ![Editor](docs/img/screenshot-editor-dark.png)
+
+**Contents:** [Why](#why-it-exists) · [Features](#features) · [Lazy loading](#how-lazy-loading-works) · [Autosave](#autosave-and-journal) · [Themes](#themes-and-appearance) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Security](#security-model) · [Limitations](#limitations) · [Contributing](CONTRIBUTING.md)
 
 ## Why it exists
 
@@ -18,10 +24,10 @@ Upstream Excalidraw reads every embedded image into memory when a file is opened
 | --- | --- |
 | Lazy images | Files of 32 MB or more are stream-scanned once; images are read from disk on demand. Files stay plain `.excalidraw` and open in upstream Excalidraw. |
 | Projects | Add several folders; every `.excalidraw` file is listed automatically with filter, size and modification time. |
-| Autosave | Every change is saved, or turn it off with the switch next to the status button; a reminder appears when a canvas opens and after every 5 edits while it is off. Large canvases append to a journal side file and merge into the real file when idle. A status button shows the state. |
+| Autosave | Every change is saved to the open file. A canvas that was never saved shows a prompt (name, folder, save) after every 5 edits. The switch next to the status button turns autosave off; the reminder then repeats. Large canvases append to a journal side file and merge into the real file when idle. |
 | Undo and redo | Unlimited history. `Ctrl/Cmd+Z`, `Ctrl/Cmd+Y`. |
 | Reminders | A second board where each box can carry a time and repeat rule. Notifications go to Telegram, optionally with a picture of the box. |
-| Layout | Toolbars, menus and panels can be dragged anywhere (hold Alt/Option, or use layout editing in Settings). Positions are remembered. |
+| Layout | The drawing toolbar and the properties panel have a built-in drag handle and can be placed anywhere. Positions are remembered; "Edit layout" in Settings outlines what can move. |
 | Minimap | Three sizes, plus export of the whole canvas to PNG from the minimap toolbar. |
 | Settings | 233 colour themes, a custom colour editor with contrast check, theme import and export, Liquid Glass surfaces, an animated colour wash, motion level, corner radius, density. |
 | Languages | English and Greek, switchable at runtime or following the system language. |
@@ -67,6 +73,16 @@ pnpm build:app
 
 The production build is written to `excalidraw-app/build`. The macOS app is described in [`desktop/README.md`](desktop/README.md).
 
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `excalidraw-app/` | The web application: entry point, Atlas panels (`components/`), settings, themes, i18n and layout logic (`data/`), theme and motion styles. |
+| `packages/excalidraw/` | The editor library (upstream code with Atlas changes such as the minimap and Greek locale). |
+| `desktop/` | Electron shell for macOS: main process, file bridge, Telegram reminders, installer script. |
+| `docs/` | Interactive documentation page (served by GitHub Pages) and diagrams in `docs/img/`. |
+| `.github/` | CI, Pages deployment, issue and pull request templates. |
+
 ## Security model
 
 | Concern | Approach |
@@ -83,6 +99,17 @@ The production build is written to `excalidraw-app/build`. The macOS app is desc
 - Greek translations of Excalidraw's own menus are complete only where upstream provides them; Atlas panels are fully translated.
 - Real-time collaboration and Excalidraw+ features are removed.
 - Electron main-process messages (menus, tray, Telegram errors) are not yet translated.
+
+## Roadmap
+
+- Translate the Electron-side strings (menus, tray, Telegram errors).
+- Canvas bookmarks and quick navigation for very large boards.
+- Full-canvas PNG and SVG export that includes lazily loaded images.
+- Search across the text of all canvases in a project folder.
+
+## Contributing
+
+Issues and pull requests are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first; report vulnerabilities as described in [`SECURITY.md`](SECURITY.md). Release notes are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Credits and license
 

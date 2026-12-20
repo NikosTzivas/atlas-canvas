@@ -128,7 +128,7 @@ export const EL: Record<string, string> = {
   "Move toolbars and panels": "Μετακίνηση εργαλείων και πάνελ",
   "Drag toolbars, menus and panels anywhere. You can also hold Alt (Option) and drag at any time.": "Σύρε τα εργαλεία, τα μενού και τα πάνελ όπου θες. Μπορείς και να κρατάς Alt (Option) και να σέρνεις οποιαδήποτε στιγμή.",
   "Reset layout": "Επαναφορά διάταξης",
-  "Layout editing is on. Drag the grip of any toolbar or panel. Press Esc to finish.": "Η επεξεργασία διάταξης είναι ενεργή. Σύρε τη λαβή οποιουδήποτε εργαλείου ή πάνελ. Πάτα Esc για να τελειώσεις.",
+  "Layout editing is on. Drag the dotted handle of the toolbar or the properties panel. Press Esc to finish.": "Η επεξεργασία διάταξης είναι ενεργή. Σύρε τη λαβή με τις τελείες της γραμμής εργαλείων ή του πάνελ ιδιοτήτων. Πάτα Esc για να τελειώσεις.",
   "Done": "Τέλος",
   "Your canvases are saved as files in your project folders.": "Οι καμβάδες σου αποθηκεύονται ως αρχεία στους φακέλους των projects σου.",
   "Open a folder in the Projects panel to start.": "Άνοιξε έναν φάκελο από το πάνελ Projects για να ξεκινήσεις.",

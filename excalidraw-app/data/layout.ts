@@ -1,7 +1,8 @@
 /**
- * Movable interface. Toolbars, menus and panels can be dragged anywhere:
- *  - move the pointer over a toolbar or panel: a small grip appears on its top edge. Drag the grip.
- *  - "Move toolbars and panels" in Settings also outlines everything that can be moved.
+ * Movable interface. The drawing toolbar and the left properties panel can be dragged anywhere.
+ * Each has a drag handle built into the bar itself (dots at the left end of the toolbar, a strip along
+ * the top of the panel). Only the handle starts a drag, so normal clicks are never affected.
+ * "Edit layout" in Settings also outlines everything that can be moved.
  * Offsets are applied with the CSS `translate` property from one generated style sheet, so they
  * survive React re-rendering the elements. They are stored in localStorage.
  */
@@ -12,13 +13,14 @@ const KEY = "atlas-layout-v1";
 /** key -> CSS selector of what moves */
 const TARGETS: Record<string, string> = {
   toolbar: ".exc-region-top-center > section",
-  menu: ".exc-region-top-left-content",
   props: ".exc-region-center-left .exc-region-item--vertical > *",
-  topbar: ".atlas-topbar",
-  zoom: ".exc-region-bottom-left > .exc-region-row",
-  help: ".exc-region-bottom-right > .exc-region-row",
 };
-const SELECTOR = Object.values(TARGETS).join(",");
+
+/** where the handle is built in, per target: the visible card inside the target */
+const HOSTS: Record<string, { host: string; kind: "v" | "h" }> = {
+  toolbar: { host: ".exc-region-top-center > section .App-toolbar", kind: "v" },
+  props: { host: ".exc-region-center-left .App-menu__left", kind: "h" },
+};
 
 type Offsets = Record<string, { x: number; y: number }>;
 
@@ -84,15 +86,6 @@ export const useLayoutEditing = () =>
     () => editing,
   );
 
-const keyOf = (el: Element) => {
-  for (const [k, sel] of Object.entries(TARGETS)) {
-    if (el.matches(sel)) {
-      return k;
-    }
-  }
-  return null;
-};
-
 let drag: null | {
   key: string;
   el: HTMLElement;
@@ -102,95 +95,53 @@ let drag: null | {
   rect: DOMRect;
 } = null;
 
-// ---- the grip: a small handle that appears over a movable element when the pointer is on it ----
-let grip: HTMLDivElement | null = null;
-let gripFor: HTMLElement | null = null;
-let hideTimer = 0;
-
-const ensureGrip = () => {
-  if (!grip) {
-    grip = document.createElement("div");
-    grip.id = "atlas-grip";
-    grip.setAttribute("role", "button");
-    grip.setAttribute("aria-label", "Move");
-    grip.title = "Drag to move";
-    grip.innerHTML =
-      '<svg viewBox="0 0 24 8" width="24" height="8" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="2" r="1.3"/><circle cx="9" cy="2" r="1.3"/><circle cx="14" cy="2" r="1.3"/><circle cx="19" cy="2" r="1.3"/><circle cx="4" cy="6" r="1.3"/><circle cx="9" cy="6" r="1.3"/><circle cx="14" cy="6" r="1.3"/><circle cx="19" cy="6" r="1.3"/></g></svg>';
-    grip.addEventListener("pointerenter", () => window.clearTimeout(hideTimer));
-    grip.addEventListener("pointerleave", scheduleHide);
-    grip.addEventListener("pointerdown", onGripDown);
-    document.body.appendChild(grip);
-  }
-  return grip;
-};
-
-const placeGrip = () => {
-  if (!grip || !gripFor) {
-    return;
-  }
-  const r = gripFor.getBoundingClientRect();
-  const w = 44;
-  const h = 16;
-  const x = Math.min(Math.max(r.left + r.width / 2 - w / 2, 4), window.innerWidth - w - 4);
-  // sits on the top edge; below the edge when the element touches the top of the window
-  const y = r.top >= h + 2 ? r.top - h + 2 : r.top - 2 < 0 ? 2 : r.top - 2;
-  grip.style.left = `${x}px`;
-  grip.style.top = `${y}px`;
-};
-
-const showGrip = (el: HTMLElement) => {
-  window.clearTimeout(hideTimer);
-  gripFor = el;
-  const g = ensureGrip();
-  g.classList.add("is-on");
-  placeGrip();
-};
-
-function scheduleHide() {
-  window.clearTimeout(hideTimer);
-  hideTimer = window.setTimeout(() => {
-    if (!drag) {
-      grip?.classList.remove("is-on");
-      gripFor = null;
+const DOTS = (cols: number, rows: number) => {
+  const c = [];
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < cols; k++) {
+      c.push(`<circle cx="${3 + k * 5}" cy="${3 + r * 5}" r="1.3"/>`);
     }
-  }, 350);
-}
+  }
+  return `<svg viewBox="0 0 ${cols * 5 + 1} ${rows * 5 + 1}" width="${cols * 5 + 1}" height="${rows * 5 + 1}" aria-hidden="true"><g fill="currentColor">${c.join("")}</g></svg>`;
+};
 
-const onOver = (e: PointerEvent) => {
-  if (drag || e.pointerType === "touch") {
-    return;
-  }
-  const t = e.target as Element | null;
-  if (!t || t === grip || grip?.contains(t)) {
-    return;
-  }
-  const el = t.closest?.(SELECTOR) as HTMLElement | null;
-  if (el && keyOf(el)) {
-    showGrip(el);
-  } else if (gripFor) {
-    scheduleHide();
+/** put one handle inside each bar that does not have it yet (React may re-create the bars) */
+const ensureHandles = () => {
+  for (const [key, cfg] of Object.entries(HOSTS)) {
+    const host = document.querySelector<HTMLElement>(cfg.host);
+    if (!host || host.querySelector(":scope > .atlas-handle")) {
+      continue;
+    }
+    const h = document.createElement("div");
+    h.className = `atlas-handle atlas-handle--${cfg.kind}`;
+    h.dataset.key = key;
+    h.title = "Drag to move";
+    h.setAttribute("role", "button");
+    h.setAttribute("aria-label", "Move");
+    h.innerHTML = cfg.kind === "v" ? DOTS(2, 4) : DOTS(7, 2);
+    h.addEventListener("pointerdown", onHandleDown);
+    host.insertBefore(h, host.firstChild);
   }
 };
 
-function onGripDown(e: PointerEvent) {
-  if (e.button !== 0 || !gripFor) {
-    return;
-  }
-  const key = keyOf(gripFor);
-  if (!key) {
+function onHandleDown(e: PointerEvent) {
+  const handle = e.currentTarget as HTMLElement;
+  const key = handle.dataset.key || "";
+  const el = document.querySelector<HTMLElement>(TARGETS[key] || "");
+  if (e.button !== 0 || !el) {
     return;
   }
   e.preventDefault();
   e.stopPropagation();
   drag = {
     key,
-    el: gripFor,
+    el,
     startX: e.clientX,
     startY: e.clientY,
     base: offsets[key] ?? { x: 0, y: 0 },
-    rect: gripFor.getBoundingClientRect(),
+    rect: el.getBoundingClientRect(),
   };
-  grip?.setPointerCapture(e.pointerId);
+  handle.setPointerCapture(e.pointerId);
   document.documentElement.classList.add("atlas-dragging");
 }
 
@@ -207,7 +158,6 @@ const onMove = (e: PointerEvent) => {
   dy = Math.min(Math.max(dy, m - r.bottom), window.innerHeight - m - r.top);
   offsets[drag.key] = { x: Math.round(drag.base.x + dx), y: Math.round(drag.base.y + dy) };
   render();
-  placeGrip();
 };
 
 const onUp = () => {
@@ -217,7 +167,6 @@ const onUp = () => {
   drag = null;
   document.documentElement.classList.remove("atlas-dragging");
   save();
-  scheduleHide();
 };
 
 const onKey = (e: KeyboardEvent) => {
@@ -234,10 +183,21 @@ export const startLayout = () => {
   started = true;
   render();
   document.documentElement.dataset.layoutEdit = "off";
-  document.addEventListener("pointerover", onOver, true);
+  let queued = false;
+  const schedule = () => {
+    if (queued) {
+      return;
+    }
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      ensureHandles();
+    });
+  };
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  schedule();
   document.addEventListener("pointermove", onMove, true);
   document.addEventListener("pointerup", onUp, true);
   document.addEventListener("pointercancel", onUp, true);
   document.addEventListener("keydown", onKey, true);
-  window.addEventListener("resize", placeGrip);
 };

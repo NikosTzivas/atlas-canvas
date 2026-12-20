@@ -130,7 +130,8 @@ html[data-glass="on"] .excalidraw {
   .dropdown-menu-container,
   .context-menu,
   .minimap,
-  .atlas-topbar > * {
+  .atlas-topbar > button,
+  .atlas-topbar .autosave-btn {
     background-image: var(--lg-sheen);
     box-shadow: var(--lg-rim), var(--lg-lift);
   }
@@ -221,20 +222,24 @@ html[data-wash="on"] .reminder-board .rb-card {
 
 /* layout editing */
 html[data-layout-edit="on"] .exc-region-top-center > section,
-html[data-layout-edit="on"] .exc-region-top-left-content,
-html[data-layout-edit="on"] .exc-region-center-left .exc-region-item--vertical > *,
-html[data-layout-edit="on"] .atlas-topbar,
-html[data-layout-edit="on"] .exc-region-bottom-left > .exc-region-row,
-html[data-layout-edit="on"] .exc-region-bottom-right > .exc-region-row {
+html[data-layout-edit="on"] .exc-region-center-left .exc-region-item--vertical > * {
   outline: 2px dashed var(--accent);
   outline-offset: 3px;
 }
-#atlas-grip {
-  position: fixed; z-index: 2147482000; width: 44px; height: 16px; display: none; align-items: center; justify-content: center;
-  color: var(--muted); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-  cursor: grab; touch-action: none; opacity: 0; transition: opacity 120ms ease, color 120ms ease;
-  &.is-on { display: flex; opacity: 1; }
-  &:hover { color: var(--accent); }
+/* drag handles built into the bars */
+.atlas-handle {
+  display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0.55;
+  cursor: grab; touch-action: none; transition: opacity 140ms ease, color 140ms ease, background-color 140ms ease;
+  &:hover { opacity: 1; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+}
+.App-toolbar:has(> .atlas-handle--v) { padding-left: 20px; }
+.atlas-handle--v {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 20px; border-radius: 12px 0 0 12px;
+  &::after { content: ""; position: absolute; right: 0; top: 10px; bottom: 10px; width: 1px; background: var(--line-2); }
+}
+.atlas-handle--h {
+  position: sticky; top: 0; z-index: 3; height: 18px; margin: -8px -8px 4px; border-radius: 12px 12px 0 0;
+  background: var(--island-bg-color, var(--surface));
 }
 html.atlas-dragging, html.atlas-dragging * { cursor: grabbing !important; user-select: none !important; }
 .atlas-layout-banner {

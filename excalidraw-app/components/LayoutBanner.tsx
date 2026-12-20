@@ -9,7 +9,7 @@ export const LayoutBanner = () => {
   }
   return (
     <div className="atlas-layout-banner" role="status">
-      <span>{tr("Layout editing is on. Drag the grip of any toolbar or panel. Press Esc to finish.")}</span>
+      <span>{tr("Layout editing is on. Drag the dotted handle of the toolbar or the properties panel. Press Esc to finish.")}</span>
       <button type="button" onClick={() => setLayoutEditing(false)}>{tr("Done")}</button>
     </div>
   );

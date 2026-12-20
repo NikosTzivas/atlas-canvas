@@ -7,6 +7,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { fileMeta } from "../data/desktopFs";
 import { tr } from "../data/i18n";
 import { setAutosave } from "../data/autosaveStatus";
+import { getSettings, subscribeSettings } from "../data/settings";
 import {
   getWorkspaceDirFor,
   removeJournal,
@@ -51,7 +52,7 @@ export const AutosaveJournal = ({
           await removeJournal(dir, name);
         }
         journalFor = null;
-        setAutosave("saved");
+        setAutosave(getSettings().autosave ? "saved" : "off");
       } else {
         setAutosave("error", tr("Saving to the file failed"));
       }
@@ -129,12 +130,15 @@ export const AutosaveJournal = ({
         return;
       }
       const dirty = isSceneDirty(elements);
-      if (dirty) {
+      if (!getSettings().autosave) {
+        clearTimers();
+        setAutosave(dirty ? "unsaved" : "off");
+      } else if (dirty) {
         setAutosave("pending");
         schedule();
       } else if (lastDirty) {
         // saved elsewhere (Ctrl+S / switching canvas)
-        setAutosave("saved");
+        setAutosave(getSettings().autosave ? "saved" : "off");
       }
       lastDirty = dirty;
     });
@@ -149,7 +153,33 @@ export const AutosaveJournal = ({
     };
     window.addEventListener("atlas-save-now", onSaveNow);
 
+    // switching autosave on or off while a canvas is open
+    let wasOn = getSettings().autosave;
+    const unsubSettings = subscribeSettings(() => {
+      const on = getSettings().autosave;
+      if (on === wasOn) {
+        return;
+      }
+      wasOn = on;
+      if (!excalidrawAPI.getAppState().fileHandle) {
+        return;
+      }
+      if (on) {
+        if (isSceneDirty(excalidrawAPI.getSceneElementsIncludingDeleted())) {
+          setAutosave("pending");
+          schedule();
+        } else {
+          setAutosave("saved");
+        }
+      } else {
+        clearTimers();
+        window.clearTimeout(idle);
+        setAutosave(isSceneDirty(excalidrawAPI.getSceneElementsIncludingDeleted()) ? "unsaved" : "off");
+      }
+    });
+
     return () => {
+      unsubSettings();
       unsubscribe();
       window.removeEventListener("atlas-save-now", onSaveNow);
       clearTimers();

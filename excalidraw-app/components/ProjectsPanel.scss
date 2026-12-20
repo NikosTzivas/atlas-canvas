@@ -157,12 +157,8 @@
   0% { transform: translateX(-100%); }
   100% { transform: translateX(260%); }
 }
-.projects-list > li {
-  animation: projects-fade-up 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.projects-root {
-  animation: projects-fade-up 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
+.projects-list > li,
+.projects-root { content-visibility: auto; contain-intrinsic-size: auto 56px; }
 .projects-skeleton {
   display: flex;
   flex-direction: column;
@@ -186,7 +182,6 @@
   position: relative;
   overflow: hidden;
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
-  &:hover:not(:disabled) { transform: translateX(2px); }
   &:active:not(:disabled) { transform: scale(0.985); }
   &.is-busy::after {
     content: "";

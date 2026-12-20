@@ -1,0 +1,41 @@
+.atlas-reminder {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 150;
+  width: 320px;
+  padding: 14px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-2);
+  border-radius: calc(var(--atlas-radius) + 2px);
+  box-shadow: var(--shadow);
+  font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", sans-serif;
+  animation: atlas-reminder-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  &__title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  &__text { color: var(--muted); }
+  &__actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+  button {
+    height: 32px;
+    padding: 0 14px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line-2);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+    &:hover { background: var(--hover); }
+    &.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); &:hover { filter: brightness(1.06); } }
+  }
+}
+@keyframes atlas-reminder-in { from { opacity: 0; transform: translateY(-8px); } }
+.atlas-reminder--wide { width: 360px; }
+.atlas-reminder__field {
+  display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12px; font-weight: 600;
+  input, select { height: 32px; padding: 0 10px; font: inherit; font-weight: 400; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 9px; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+}
+.atlas-reminder__err { margin-top: 8px; font-size: 12px; color: var(--bad); }

@@ -56,9 +56,7 @@
       padding: 0 7px;
       border: 1px solid var(--default-border-color);
       border-radius: 7px;
-      background: color-mix(in srgb, var(--island-bg-color) 92%, transparent);
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
+      background: var(--island-bg-color);
       color: var(--text-primary-color);
       font: inherit;
       font-size: 11px;

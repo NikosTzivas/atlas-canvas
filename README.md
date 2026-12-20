@@ -2,7 +2,9 @@
 
 Atlas Canvas is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw) designed for very large, image-heavy canvases: files of hundreds of megabytes with thousands of embedded images. It adds on-demand image loading, a project browser, crash-safe autosave, a themable interface in English and Greek, and a macOS desktop app with Telegram reminders.
 
-Interactive documentation: open [`docs/index.html`](docs/index.html) locally, or enable GitHub Pages for the `docs` folder.
+Interactive documentation (memory model, theme preview, autosave walkthrough): <https://nikostzivas.github.io/atlas-canvas/>. The same page is in [`docs/index.html`](docs/index.html).
+
+![Editor](docs/img/screenshot-editor-dark.png)
 
 ## Why it exists
 
@@ -16,9 +18,10 @@ Upstream Excalidraw reads every embedded image into memory when a file is opened
 | --- | --- |
 | Lazy images | Files of 32 MB or more are stream-scanned once; images are read from disk on demand. Files stay plain `.excalidraw` and open in upstream Excalidraw. |
 | Projects | Add several folders; every `.excalidraw` file is listed automatically with filter, size and modification time. |
-| Autosave | Every change is saved. Large canvases append to a journal side file and merge into the real file when idle. A status button shows the state. |
+| Autosave | Every change is saved, or turn it off with the switch next to the status button; a reminder appears when a canvas opens and after every 5 edits while it is off. Large canvases append to a journal side file and merge into the real file when idle. A status button shows the state. |
 | Undo and redo | Unlimited history. `Ctrl/Cmd+Z`, `Ctrl/Cmd+Y`. |
 | Reminders | A second board where each box can carry a time and repeat rule. Notifications go to Telegram, optionally with a picture of the box. |
+| Layout | Toolbars, menus and panels can be dragged anywhere (hold Alt/Option, or use layout editing in Settings). Positions are remembered. |
 | Minimap | Three sizes, plus export of the whole canvas to PNG from the minimap toolbar. |
 | Settings | 233 colour themes, a custom colour editor with contrast check, theme import and export, Liquid Glass surfaces, an animated colour wash, motion level, corner radius, density. |
 | Languages | English and Greek, switchable at runtime or following the system language. |
@@ -42,9 +45,13 @@ Small canvases are rewritten atomically. For large ones, rewriting hundreds of m
 
 ## Themes and appearance
 
+![Settings, themes](docs/img/screenshot-settings-themes.png)
+
 ![Theme pipeline](docs/img/themes.svg)
 
 A theme is five colours. `deriveTokens()` computes borders, hover and pressed states, muted text and status colours, and writes them as CSS variables. Excalidraw's own variables are mapped onto the same tokens, so the editor and the Atlas panels always match. Glass, wash, motion and density are data attributes on `<html>`.
+
+![Settings, glass and wash](docs/img/screenshot-settings-glass.png)
 
 The wash background is visible behind the Reminders board, the Settings window and menus. The drawing canvas itself is opaque; an optional tint overlay colours it without ever being saved into files or exports.
 

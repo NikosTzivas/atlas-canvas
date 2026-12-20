@@ -67,7 +67,7 @@ function createWindow() {
       defaultId: 0,
       cancelId: 0,
       message: "Υπάρχουν μη αποθηκευμένες αλλαγές.",
-      detail: "Αν φύγεις τώρα, μένουν μόνο όσα έχουν γραφτεί στο journal (έως ~5 δευτ. πριν).",
+      detail: "Ό,τι δεν έχει αποθηκευτεί σε αρχείο project θα χαθεί. Μένουν μόνο όσα έχουν γραφτεί στο journal.",
     });
     if (choice === 1) event.preventDefault(); // allow closing
   });

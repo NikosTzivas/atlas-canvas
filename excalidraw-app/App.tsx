@@ -103,8 +103,11 @@ import { AppFooter } from "./components/AppFooter";
 import { AutosaveJournal } from "./components/AutosaveJournal";
 import { AutosaveButton } from "./components/AutosaveButton";
 import { ReminderBoard } from "./components/ReminderBoard";
+import { LayoutBanner } from "./components/LayoutBanner";
+import { AutosaveReminder } from "./components/AutosaveReminder";
 import { SettingsDialog, SettingsButtonIcon } from "./components/SettingsDialog";
-import { applySettings, setEffectiveDark, useSettings } from "./data/settings";
+import { isSceneDirty } from "@excalidraw/excalidraw/data/json";
+import { applySettings, getSettings, setEffectiveDark, useSettings } from "./data/settings";
 import { excalidrawLangCode, resolveLang, tr, useLang } from "./data/i18n";
 import { AppMainMenu } from "./components/AppMainMenu";
 import { AppWelcomeScreen } from "./components/AppWelcomeScreen";
@@ -720,11 +723,23 @@ const ExcalidrawWrapper = () => {
     const unloadHandler = (event: BeforeUnloadEvent) => {
       LocalData.flushSave();
 
+      const unsavedWork = (() => {
+        if (!excalidrawAPI) {
+          return false;
+        }
+        const els = excalidrawAPI.getSceneElementsIncludingDeleted();
+        const handle = excalidrawAPI.getAppState().fileHandle;
+        if (!handle) {
+          return excalidrawAPI.getSceneElements().length > 0;
+        }
+        return !getSettings().autosave && isSceneDirty(els);
+      })();
       if (
         excalidrawAPI &&
-        LocalData.fileStorage.shouldPreventUnload(
-          excalidrawAPI.getSceneElements(),
-        )
+        (unsavedWork ||
+          LocalData.fileStorage.shouldPreventUnload(
+            excalidrawAPI.getSceneElements(),
+          ))
       ) {
         if (import.meta.env.VITE_APP_DISABLE_PREVENT_UNLOAD !== "true") {
           preventUnload(event);
@@ -1118,6 +1133,7 @@ const ExcalidrawWrapper = () => {
 
         <AppSidebar />
         {excalidrawAPI && <AutosaveJournal excalidrawAPI={excalidrawAPI} />}
+        {excalidrawAPI && <AutosaveReminder excalidrawAPI={excalidrawAPI} />}
 
         {errorMessage && (
           <ErrorDialog onClose={() => setErrorMessage("")}>
@@ -1297,6 +1313,7 @@ const ExcalidrawWrapper = () => {
           setAppTheme={setAppTheme}
         />
       )}
+      <LayoutBanner />
       <div id="atlas-canvas-tint" aria-hidden="true">
         <div className="atlas-wash is-still" />
       </div>

@@ -7,6 +7,7 @@ import "../excalidraw-app/sentry";
 import ExcalidrawApp from "./App";
 import "./atlas-theme.scss";
 import "./atlas-motion.scss";
+import { startLayout } from "./data/layout";
 import { startMotion } from "./data/motion";
 
 // the entry's JavaScript and CSS loaded and ran (`scripts/stats/perf.mjs`)
@@ -23,6 +24,7 @@ root.render(
 );
 
 startMotion();
+startLayout();
 
 // hide the launch splash once the first frames of the editor are on screen
 const hideSplash = () => {

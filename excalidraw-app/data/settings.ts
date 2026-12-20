@@ -57,6 +57,8 @@ export interface Settings {
   radius: number;
   density: "compact" | "comfortable";
   minimapSize: MinimapSize;
+  /** write changes to the file automatically */
+  autosave: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -69,6 +71,7 @@ const DEFAULTS: Settings = {
   radius: 12,
   density: "comfortable",
   minimapSize: "l",
+  autosave: true,
 };
 
 const KEY = "atlas-settings-v1";
@@ -108,6 +111,7 @@ const readStored = (): Settings => {
       radius: Number.isFinite(raw.radius) ? Math.min(20, Math.max(0, raw.radius)) : base.radius,
       density: raw.density === "compact" ? "compact" : "comfortable",
       minimapSize: ["m", "l", "xl"].includes(raw.minimapSize) ? raw.minimapSize : base.minimapSize,
+      autosave: raw.autosave !== false,
     };
   } catch {
     return structuredClone(DEFAULTS);
@@ -241,6 +245,12 @@ export const setEffectiveDark = (dark: boolean) => {
   }
 };
 export const isEffectiveDark = () => effectiveDark;
+
+/** plain (non-React) subscription */
+export const subscribeSettings = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
 
 export const useSettings = () =>
   useSyncExternalStore(

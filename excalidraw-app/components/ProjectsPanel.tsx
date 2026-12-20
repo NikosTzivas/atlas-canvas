@@ -1,5 +1,6 @@
 import { setAutosave } from "../data/autosaveStatus";
 import { beginBusy, endBusy } from "../data/motion";
+import { getSettings } from "../data/settings";
 import { dateLocale, getLang, tr, useLang } from "../data/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -119,6 +120,14 @@ export const ProjectsPanel = ({
     await refreshAll();
   };
 
+  useEffect(() => {
+    const onRefresh = () => {
+      refreshAll();
+    };
+    window.addEventListener("atlas-projects-refresh", onRefresh);
+    return () => window.removeEventListener("atlas-projects-refresh", onRefresh);
+  });
+
   const openProject = async (entry: ProjectEntry, root: FileSystemDirectoryHandle) => {
     if (busyRef.current || entry.key === activeKey) {
       return;
@@ -154,7 +163,7 @@ export const ProjectsPanel = ({
       activeProject.parent = entry.parent;
       activeProject.root = root;
       setActiveKey(entry.key);
-      setAutosave("saved");
+      setAutosave(getSettings().autosave ? "saved" : "off");
 
       // unsaved work from a previous session (crash / closed tab)?
       const journal = await readJournal(entry.parent, entry.name);

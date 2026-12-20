@@ -14,102 +14,45 @@
 
 :root { --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); --ease-spring: cubic-bezier(0.3, 1.3, 0.5, 1); }
 
+/* Only opacity and transform are animated, and only on things that open (dialogs, menus, toasts).
+   Nothing that re-mounts on every selection or tool change is animated: that replayed constantly and cost frames. */
 .excalidraw.excalidraw {
-  /* toolbars and menus */
-  .App-menu_top .Island,
-  .App-menu_top .ToolIcon { animation: app-slide-down 320ms var(--ease-out) both; }
-  .App-menu_top .ToolIcon { animation-delay: calc(var(--tool-i, 0) * 18ms); }
-  .layer-ui__wrapper__footer-left,
-  .layer-ui__wrapper__footer-right { animation: app-fade-in 400ms ease both; }
-  .layer-ui__wrapper__top-right .atlas-topbar > * { animation: app-slide-left 360ms var(--ease-out) both; }
-  .layer-ui__wrapper__top-right .atlas-topbar > *:nth-child(2) { animation-delay: 60ms; }
-  .layer-ui__wrapper__top-right .atlas-topbar > *:nth-child(3) { animation-delay: 120ms; }
-
-  /* left properties panel and the style sections */
-  .App-bottom-bar,
-  .selected-shape-actions { animation: app-slide-right 300ms var(--ease-out) both; }
-  .selected-shape-actions > * { animation: app-rise 320ms var(--ease-out) both; }
-  .selected-shape-actions > *:nth-child(1) { animation-delay: 20ms; }
-  .selected-shape-actions > *:nth-child(2) { animation-delay: 50ms; }
-  .selected-shape-actions > *:nth-child(3) { animation-delay: 80ms; }
-  .selected-shape-actions > *:nth-child(4) { animation-delay: 110ms; }
-  .selected-shape-actions > *:nth-child(5) { animation-delay: 140ms; }
-  .selected-shape-actions > *:nth-child(6) { animation-delay: 170ms; }
-  .selected-shape-actions > *:nth-child(n + 7) { animation-delay: 200ms; }
-
-  /* dialogs, popovers, menus */
-  .Modal__content { animation: app-pop-in 220ms var(--ease-out) both; }
-  .Modal__background { animation: app-fade-in 200ms ease both; }
-  .popover,
-  .context-menu,
+  .Modal__content { animation: app-pop-in 200ms var(--ease-out) both; }
+  .Modal__background { animation: app-fade-in 160ms ease both; }
+  .popover { animation: app-fade-in 120ms ease both; }
   .dropdown-menu-container,
-  .excalidraw-contextMenuContainer .context-menu { animation: app-pop-in 160ms var(--ease-out) both; transform-origin: top left; }
-  .dropdown-menu-item,
-  .context-menu-item { animation: app-rise 220ms var(--ease-out) both; }
-  .dropdown-menu-container > *:nth-child(1) .dropdown-menu-item, .dropdown-menu-item:nth-child(1) { animation-delay: 0ms; }
-  .dropdown-menu-item:nth-child(2) { animation-delay: 20ms; }
-  .dropdown-menu-item:nth-child(3) { animation-delay: 40ms; }
-  .dropdown-menu-item:nth-child(4) { animation-delay: 60ms; }
-  .dropdown-menu-item:nth-child(5) { animation-delay: 80ms; }
-  .dropdown-menu-item:nth-child(6) { animation-delay: 100ms; }
-  .dropdown-menu-item:nth-child(n + 7) { animation-delay: 120ms; }
-  .Toast { animation: app-toast-in 260ms var(--ease-out) both; }
-  .Tooltip__label { animation: app-fade-in 150ms ease both; }
+  .context-menu { animation: app-fade-in 110ms ease both; }
+  .Toast { animation: app-toast-in 240ms var(--ease-out) both; }
+  .welcome-screen-center { animation: app-fade-in 450ms ease both; }
 
-  /* sidebar tabs: the content fades and slides in when the tab changes */
-  .sidebar-tabs-root [role="tabpanel"],
-  .Sidebar .sidebar-tab { animation: app-tab-in 240ms var(--ease-out) both; }
-  .sidebar-tab-trigger,
-  .Sidebar [role="tab"] { position: relative; transition: color 160ms ease, background-color 160ms ease; }
-  .sidebar-tab-trigger[data-state="active"]::after,
-  .Sidebar [role="tab"][data-state="active"]::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 0; height: 2px; border-radius: 2px; background: var(--color-primary); animation: app-fade-in 220ms ease both; }
-
-  /* every clickable thing reacts */
+  /* cheap hover/press feedback: colour and opacity only, press scale on small controls */
   .ToolIcon__icon,
   .dropdown-menu-item,
   .excalidraw-button,
   .Island button,
   .sidebar-trigger,
-  .layer-ui__wrapper__top-right button,
-  .Sidebar .sidebar-tab-trigger,
   .context-menu-item,
-  .buttonList label,
   .color-picker__button,
-  .ToolIcon label,
-  input[type="text"], input[type="number"], textarea, select {
-    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 140ms ease, box-shadow 160ms ease, opacity 160ms ease;
+  .buttonList label {
+    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease, opacity 130ms ease;
   }
   .ToolIcon__icon:active,
   .excalidraw-button:active,
   .sidebar-trigger:active,
-  .layer-ui__wrapper__top-right button:active,
-  .color-picker__button:active,
-  .buttonList label:active { transform: scale(0.94); }
-  .ToolIcon__icon:hover:not(:disabled),
-  .excalidraw-button:hover:not(:disabled),
-  .sidebar-trigger:hover,
-  .color-picker__button:hover { transform: translateY(-1px); }
-  .ToolIcon_type_button.ToolIcon--selected .ToolIcon__icon,
-  .ToolIcon_type_radio:checked + .ToolIcon__icon { animation: app-pop-in 220ms var(--ease-spring) both; }
-  .buttonList input:checked + label,
-  .buttonList label.active { animation: app-pop-in 200ms var(--ease-spring) both; }
+  .color-picker__button:active { transform: scale(0.95); }
   input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 24%, transparent); }
-  .Island { transition: box-shadow 200ms ease, background-color 200ms ease; }
-  .welcome-screen-center,
-  .welcome-screen-menu-item { animation: app-fade-in 500ms ease both; }
-  .welcome-screen-menu-item:nth-child(2) { animation-delay: 60ms; }
-  .welcome-screen-menu-item:nth-child(3) { animation-delay: 120ms; }
   .LoadingMessage .Spinner svg { animation-duration: 0.9s; }
 
-  /* the minimap fades in and its buttons respond */
-  .minimap { animation: app-pop-in 260ms var(--ease-out) both; transform-origin: bottom left; transition: width 240ms var(--ease-out), height 240ms var(--ease-out), box-shadow 200ms ease; }
-  .minimap:hover { box-shadow: 0 6px 22px rgba(0, 0, 0, 0.18); }
+  /* sidebar: only the sidebar itself slides, on the compositor */
+  .sidebar { will-change: transform, opacity; contain: layout paint; }
+  .sidebar .sidebar-tab, .sidebar [role="tabpanel"] { animation: none; }
+  /* the minimap is positioned by the browser, never animated in size */
+  .minimap { transition: box-shadow 160ms ease; }
 }
 
 /* Atlas panels */
 .projects-panel button, .reminder-board button, .atlas-topbar button { transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 140ms ease, box-shadow 160ms ease; }
 .projects-panel button:active, .reminder-board button:active, .atlas-topbar button:active { transform: scale(0.96); }
-.atlas-topbar .reminder-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
 .atlas-topbar .atlas-gear:hover svg { transform: rotate(60deg); }
 .atlas-topbar .atlas-gear svg { transition: transform 360ms var(--ease-spring); }
 

@@ -43,8 +43,10 @@ footer{max-width:980px;margin:auto;padding:24px;color:var(--muted);font-size:13p
 </head>
 <body>
 <header><h1>Atlas Canvas</h1><p>A fork of Excalidraw built for very large, image-heavy canvases. This page explains how it works and lets you try the ideas with your own numbers.</p></header>
-<nav><div><a href="#architecture">Architecture</a><a href="#lazy">Lazy loading</a><a href="#autosave">Autosave</a><a href="#themes">Themes</a><a href="#security">Security</a></div></nav>
+<nav><div><a href="#screens">Screens</a><a href="#architecture">Architecture</a><a href="#lazy">Lazy loading</a><a href="#autosave">Autosave</a><a href="#themes">Themes</a><a href="#security">Security</a></div></nav>
 <main>
+<section id="screens"><h2>Screens</h2><p class="lead">Real screenshots of the app.</p><img class="diagram" src="img/screenshot-editor-dark.png" alt="Editor with a dark theme"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-themes.png" alt="Settings, themes"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-glass.png" alt="Settings, glass and wash"></section>
+
 <section id="architecture"><h2>Architecture</h2><p class="lead">The editor and all panels run in a Chromium renderer. In the desktop app, everything that touches disk, the keychain or the network goes through a small main process.</p>
 <img class="diagram" src="img/architecture.svg" alt="Architecture diagram: renderer, IPC, Electron main process"></section>
 

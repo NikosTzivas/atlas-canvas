@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /** none: no canvas file open · saved · pending: change waiting for the debounce · saving · journal: safe in the
  *  journal (big canvas, merged into the file when idle) · error */
-export type AutosaveState = "none" | "saved" | "pending" | "saving" | "journal" | "error";
+export type AutosaveState = "none" | "saved" | "pending" | "saving" | "journal" | "error" | "off" | "unsaved";
 
 let state = "none" as AutosaveState;
 let detail = "";

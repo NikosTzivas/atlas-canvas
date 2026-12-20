@@ -16,6 +16,7 @@ import {
 } from "../data/settings";
 import { THEMES, THEME_GROUPS, getTheme } from "../data/themes";
 
+import { resetLayout, setLayoutEditing, useLayoutEditing } from "../data/layout";
 import { TelegramSettings } from "./TelegramSettings";
 import { WashLayer } from "./WashLayer";
 
@@ -79,6 +80,7 @@ const AppearanceTab = ({ appTheme, setAppTheme }: { appTheme: string; setAppThem
   const [group, setGroup] = useState<string>("All");
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
+  const [all, setAll] = useState(false);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -120,6 +122,12 @@ const AppearanceTab = ({ appTheme, setAppTheme }: { appTheme: string; setAppThem
         />
       </Row>
 
+      <Row title={tr("Corner radius")} hint={`${s.radius}px`}>
+        <Slider value={s.radius} min={0} max={20} label={tr("Corner radius")} onChange={(v) => updateSettings({ radius: v })} />
+      </Row>
+      <Row title={tr("Density")}>
+        <Seg value={s.density} onChange={(v) => updateSettings({ density: v })} options={[["comfortable", tr("Comfortable")], ["compact", tr("Compact")]]} />
+      </Row>
       <div className="as-section">
         <div className="as-section__head">
           <h3>{tr("Themes")}</h3>
@@ -136,7 +144,7 @@ const AppearanceTab = ({ appTheme, setAppTheme }: { appTheme: string; setAppThem
           </div>
         </div>
         <div className="as-grid" role="listbox" aria-label={tr("Themes")}>
-          {shown.map((t, i) => {
+          {(all || query || group !== "All" ? shown : shown.slice(0, 36)).map((t, i) => {
             const b = dark ? t.dark : t.light;
             return (
               <button
@@ -160,6 +168,11 @@ const AppearanceTab = ({ appTheme, setAppTheme }: { appTheme: string; setAppThem
           })}
           {!shown.length && <div className="as-empty">{tr("No theme matches")}</div>}
         </div>
+        {!all && !query && group === "All" && shown.length > 36 && (
+          <button type="button" className="as-btn as-more" onClick={() => setAll(true)}>
+            {tr("Show all {n} themes", { n: shown.length })}
+          </button>
+        )}
       </div>
 
       <div className="as-section">
@@ -228,12 +241,6 @@ const AppearanceTab = ({ appTheme, setAppTheme }: { appTheme: string; setAppThem
         </div>
       </div>
 
-      <Row title={tr("Corner radius")} hint={`${s.radius}px`}>
-        <Slider value={s.radius} min={0} max={20} label={tr("Corner radius")} onChange={(v) => updateSettings({ radius: v })} />
-      </Row>
-      <Row title={tr("Density")}>
-        <Seg value={s.density} onChange={(v) => updateSettings({ density: v })} options={[["comfortable", tr("Comfortable")], ["compact", tr("Compact")]]} />
-      </Row>
     </div>
   );
 };
@@ -307,10 +314,25 @@ const LanguageTab = () => {
   );
 };
 
-const CanvasTab = () => {
+const CanvasTab = ({ onClose }: { onClose: () => void }) => {
   const s = useSettings();
+  const editing = useLayoutEditing();
   return (
     <div className="as-tab">
+      <div className="as-section__head as-head2"><h3>{tr("Files")}</h3></div>
+      <Row title={tr("Autosave")} hint={tr("When off, you are reminded when a canvas opens and after every 5 edits")}>
+        <Switch on={s.autosave} label={tr("Autosave")} onChange={(v) => updateSettings({ autosave: v })} />
+      </Row>
+      <div className="as-section__head as-head2"><h3>{tr("Interface layout")}</h3></div>
+      <Row title={tr("Move toolbars and panels")} hint={tr("Move the pointer over a toolbar or panel and drag the small grip that appears on its top edge.")}>
+        <button type="button" className="as-btn" onClick={() => { setLayoutEditing(!editing); if (!editing) { onClose(); } }}>
+          {editing ? tr("Done") : tr("Edit layout")}
+        </button>
+      </Row>
+      <Row title={tr("Reset layout")}>
+        <button type="button" className="as-btn" onClick={resetLayout}>{tr("Reset layout")}</button>
+      </Row>
+      <div className="as-section__head as-head2"><h3>{tr("Minimap")}</h3></div>
       <Row title={tr("Minimap size")} hint={tr("Hover the minimap to resize it or export the whole canvas as PNG")}>
         <Seg<MinimapSize> value={s.minimapSize} onChange={(v) => updateSettings({ minimapSize: v })} options={[["m", tr("Small")], ["l", tr("Large")], ["xl", tr("Extra large")]]} />
       </Row>
@@ -363,7 +385,7 @@ export const SettingsDialog = ({ onClose, appTheme, setAppTheme }: { onClose: ()
           {tab === "appearance" && <AppearanceTab appTheme={appTheme} setAppTheme={setAppTheme} />}
           {tab === "effects" && <EffectsTab />}
           {tab === "language" && <LanguageTab />}
-          {tab === "canvas" && <CanvasTab />}
+          {tab === "canvas" && <CanvasTab onClose={close} />}
           {tab === "telegram" && (
             <div className="as-tab">
               <Row title={tr("Telegram connection")} hint={tr("Bot token and chat for reminders. The token is stored encrypted on this computer and never leaves the app window.")}>
@@ -373,7 +395,13 @@ export const SettingsDialog = ({ onClose, appTheme, setAppTheme }: { onClose: ()
           )}
         </div>
       </div>
-      {showTg && <TelegramSettings onClose={() => setShowTg(false)} />}
+      {showTg && (
+        <div className="reminder-board tg-embed">
+          <div className="rb-modal">
+            <TelegramSettings onClose={() => setShowTg(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -121,6 +121,7 @@ html[data-glass="on"][data-theme="dark"] {
   --lg-rim: inset 0 1.5px 0 rgba(255,255,255,.28), inset 1.5px 0 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.4), inset -1px 0 0 rgba(0,0,0,.25);
   --lg-lift: 0 1px 2px rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.3);
 }
+/* No backdrop blur on anything that sits over the canvas: it forces the browser to re-blur on every canvas frame. */
 html[data-glass="on"] .excalidraw {
   .Island,
   .sidebar,
@@ -129,12 +130,9 @@ html[data-glass="on"] .excalidraw {
   .dropdown-menu-container,
   .context-menu,
   .minimap,
-  .atlas-topbar > *,
-  .atlas-settings__panel {
+  .atlas-topbar > * {
     background-image: var(--lg-sheen);
     box-shadow: var(--lg-rim), var(--lg-lift);
-    -webkit-backdrop-filter: saturate(150%) blur(14px);
-    backdrop-filter: saturate(150%) blur(14px);
   }
   .Island,
   .sidebar,
@@ -143,8 +141,13 @@ html[data-glass="on"] .excalidraw {
   .dropdown-menu-container,
   .context-menu,
   .minimap {
-    background-color: color-mix(in srgb, var(--surface) 72%, transparent);
+    background-color: color-mix(in srgb, var(--surface) 95%, transparent);
   }
+}
+/* the Settings window is static, so it may blur what is behind it */
+html[data-glass="on"] .atlas-settings__panel {
+  background-image: var(--lg-sheen);
+  box-shadow: var(--lg-rim), var(--shadow);
 }
 
 /* ===== colour wash (Backup Drop): used by the Reminders board, Settings and the optional canvas tint ===== */
@@ -208,14 +211,38 @@ html[data-wash="on"] .atlas-wash { display: block; }
 html[data-wash-canvas="on"] #atlas-canvas-tint { display: block; }
 
 /* the Reminders board and the Settings window show the wash behind their content */
-.reminder-board, .atlas-settings__panel { position: relative; }
+.atlas-settings__panel { position: relative; }
 html[data-wash="on"] .reminder-board { background: transparent; }
 html[data-wash="on"] .reminder-board > .atlas-wash { z-index: 0; }
 html[data-wash="on"] .reminder-board .rb-header,
 html[data-wash="on"] .reminder-board .rb-card {
-  background-color: color-mix(in srgb, var(--surface) 62%, transparent);
-  -webkit-backdrop-filter: saturate(150%) blur(14px);
-  backdrop-filter: saturate(150%) blur(14px);
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+/* layout editing */
+html[data-layout-edit="on"] .exc-region-top-center > section,
+html[data-layout-edit="on"] .exc-region-top-left-content,
+html[data-layout-edit="on"] .exc-region-center-left .exc-region-item--vertical > *,
+html[data-layout-edit="on"] .atlas-topbar,
+html[data-layout-edit="on"] .exc-region-bottom-left > .exc-region-row,
+html[data-layout-edit="on"] .exc-region-bottom-right > .exc-region-row {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+}
+#atlas-grip {
+  position: fixed; z-index: 2147482000; width: 44px; height: 16px; display: none; align-items: center; justify-content: center;
+  color: var(--muted); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: grab; touch-action: none; opacity: 0; transition: opacity 120ms ease, color 120ms ease;
+  &.is-on { display: flex; opacity: 1; }
+  &:hover { color: var(--accent); }
+}
+html.atlas-dragging, html.atlas-dragging * { cursor: grabbing !important; user-select: none !important; }
+.atlas-layout-banner {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 260;
+  display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line-2); border-radius: 999px; box-shadow: var(--shadow);
+  font: 13px/1.3 var(--ui-font, system-ui, sans-serif);
+  button { height: 30px; padding: 0 14px; font: inherit; font-weight: 600; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 }
 
 /* top bar buttons */

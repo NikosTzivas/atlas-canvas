@@ -1,0 +1,121 @@
+/* Atlas look for the whole app: same tokens as the Reminders board / Backup Drop
+   (mint accent, soft borders, 12px cards, native system font). Only CSS variables are overridden. */
+.excalidraw.excalidraw {
+  --ui-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+
+  --color-primary: #0f9d6b;
+  --color-primary-darker: #0d8a5e;
+  --color-primary-darkest: #0a7550;
+  --color-primary-light: #d8f7ea;
+  --color-primary-light-darker: #bff0db;
+  --color-primary-hover: #0d8a5e;
+  --color-on-primary-container: #04140d;
+  --color-surface-primary-container: #c9f4e0;
+  --color-brand-active: #0d8a5e;
+  --color-brand-hover: #0d8a5e;
+
+  --default-border-color: #e1e6eb;
+  --sidebar-border-color: #e1e6eb;
+  --border-radius-md: 0.5rem;
+  --border-radius-lg: 0.75rem;
+
+  &.theme--dark {
+    --color-primary: #34d399;
+    --color-primary-darker: #4be0aa;
+    --color-primary-darkest: #6fe8bc;
+    --color-primary-light: #12382c;
+    --color-primary-light-darker: #0f2f25;
+    --color-primary-hover: #4be0aa;
+    --color-on-primary-container: #d6fbea;
+    --color-surface-primary-container: #14402f;
+    --color-brand-active: #4be0aa;
+    --color-brand-hover: #4be0aa;
+    --default-border-color: #212a32;
+    --sidebar-border-color: #212a32;
+  }
+
+  // filled primary buttons: dark ink on the mint (like Backup Drop's primary button)
+  .excalidraw-button.primary,
+  .Dialog .ToolIcon_type_button.ToolIcon--primary {
+    color: #fff;
+  }
+  &.theme--dark .excalidraw-button.primary {
+    color: #04140d;
+  }
+}
+
+// ================= motion =================
+@keyframes app-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes app-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes app-slide-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes app-toast-in {
+  from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.excalidraw.excalidraw {
+  // toolbars and menus slide in softly on first paint
+  .App-menu_top .Island,
+  .App-menu_top .ToolIcon { animation: app-slide-down 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .layer-ui__wrapper__footer-left,
+  .layer-ui__wrapper__footer-right { animation: app-fade-in 400ms ease both; }
+
+  // dialogs, popovers, menus, context menu
+  .Modal__content { animation: app-pop-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .Modal__background { animation: app-fade-in 200ms ease both; }
+  .popover,
+  .context-menu,
+  .dropdown-menu-container,
+  .excalidraw-contextMenuContainer .context-menu { animation: app-pop-in 160ms cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: top left; }
+  .Toast { animation: app-toast-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .Tooltip__label { animation: app-fade-in 150ms ease both; }
+
+  // everything clickable reacts
+  .ToolIcon__icon,
+  .dropdown-menu-item,
+  .excalidraw-button,
+  .Island button,
+  .sidebar-trigger,
+  .layer-ui__wrapper__top-right button,
+  .Sidebar .sidebar-tab-trigger,
+  .context-menu-item {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
+  }
+  .ToolIcon__icon:active,
+  .excalidraw-button:active,
+  .sidebar-trigger:active,
+  .layer-ui__wrapper__top-right button:active { transform: scale(0.94); }
+  .ToolIcon__icon:hover:not(:disabled),
+  .excalidraw-button:hover:not(:disabled),
+  .sidebar-trigger:hover { transform: translateY(-1px); }
+  .ToolIcon_type_button.ToolIcon--selected .ToolIcon__icon,
+  .ToolIcon_type_radio:checked + .ToolIcon__icon { animation: app-pop-in 220ms ease both; }
+  .Island { transition: box-shadow 200ms ease; }
+  .welcome-screen-center,
+  .welcome-screen-menu-item { animation: app-fade-in 500ms ease both; }
+
+  // loading indicators from Excalidraw itself
+  .LoadingMessage .Spinner svg { animation-duration: 0.9s; }
+}
+
+// people who ask the OS for less motion get none
+@media (prefers-reduced-motion: reduce) {
+  .excalidraw.excalidraw *,
+  .excalidraw.excalidraw *::before,
+  .excalidraw.excalidraw *::after,
+  .projects-panel *,
+  #app-splash * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,209 @@
+// Atlas Canvas – thin Electron shell around the built excalidraw-app.
+// The web app is served from a private origin (atlas://app) so IndexedDB
+// (saved workspace folder handle) keeps working across restarts.
+const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, protocol, net, session, shell, dialog } = require("electron");
+const telegram = require("./telegram");
+const reminders = require("./reminders");
+const fsbridge = require("./fsbridge");
+const path = require("path");
+const fs = require("fs");
+const { pathToFileURL } = require("url");
+
+const ORIGIN = "atlas://app";
+let mainWindow = null;
+let tray = null;
+let quitting = false;
+app.on("before-quit", () => {
+  quitting = true;
+});
+const WEB_DIR = [path.join(__dirname, "web"), path.join(__dirname, "..", "excalidraw-app", "build")].find(
+  (p) => fs.existsSync(path.join(p, "index.html")),
+);
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "atlas",
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
+  },
+  {
+    scheme: fsbridge.FS_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
+  },
+]);
+
+const isOurs = (url) => typeof url === "string" && url.startsWith(ORIGIN);
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    backgroundColor: "#ffffff",
+    title: "Atlas Canvas",
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, "preload.js"),
+    },
+  });
+
+  // links to other sites open in the normal browser, never inside the app
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  win.webContents.on("will-navigate", (e, url) => {
+    if (!isOurs(url)) {
+      e.preventDefault();
+      if (/^https?:/.test(url)) shell.openExternal(url);
+    }
+  });
+
+  // Excalidraw asks "leave site?" when there are unsaved changes
+  win.webContents.on("will-prevent-unload", (event) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: "warning",
+      buttons: ["Μένω", "Έξοδος χωρίς αποθήκευση"],
+      defaultId: 0,
+      cancelId: 0,
+      message: "Υπάρχουν μη αποθηκευμένες αλλαγές.",
+      detail: "Αν φύγεις τώρα, μένουν μόνο όσα έχουν γραφτεί στο journal (έως ~5 δευτ. πριν).",
+    });
+    if (choice === 1) event.preventDefault(); // allow closing
+  });
+
+  // closing the window keeps the app (and the reminders) running in the menu bar; Cmd+Q really quits
+  win.on("close", (e) => {
+    if (!quitting) {
+      e.preventDefault();
+      win.hide();
+    }
+  });
+
+  win.loadURL(`${ORIGIN}/index.html`);
+  mainWindow = win;
+  return win;
+}
+
+app.whenReady().then(() => {
+  if (!WEB_DIR) {
+    dialog.showErrorBox("Atlas Canvas", "Δεν βρέθηκε το build της εφαρμογής (web/ ή ../excalidraw-app/build).");
+    app.quit();
+    return;
+  }
+
+  protocol.handle("atlas", (request) => {
+    const url = new URL(request.url);
+    let rel = decodeURIComponent(url.pathname);
+    if (rel === "/" || rel === "") rel = "/index.html";
+    const file = path.normalize(path.join(WEB_DIR, rel));
+    if (!file.startsWith(WEB_DIR)) return new Response("forbidden", { status: 403 });
+    const target = fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(WEB_DIR, "index.html");
+    return net.fetch(pathToFileURL(target).toString());
+  });
+
+  fsbridge.registerProtocol(isOurs);
+
+  // file system (folder picker + persistent access), clipboard: only for our own origin
+  const allowed = new Set(["fileSystem", "clipboard-read", "clipboard-sanitized-write", "fullscreen"]);
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) =>
+    cb(allowed.has(permission) && isOurs(details.requestingUrl || wc.getURL())),
+  );
+  session.defaultSession.setPermissionCheckHandler((wc, permission, origin) =>
+    allowed.has(permission) && isOurs(origin),
+  );
+
+  // local-first: no analytics / tracking requests
+  const blocked = ["simpleanalyticscdn.com", "simpleanalytics.com", "sentry.io"];
+  session.defaultSession.webRequest.onBeforeRequest((details, cb) => {
+    cb({ cancel: blocked.some((h) => details.url.includes(h)) });
+  });
+
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: "appMenu" },
+      { role: "editMenu" },
+      {
+        label: "Προβολή",
+        submenu: [{ role: "reload" }, { role: "togglefullscreen" }, { role: "toggleDevTools" }],
+      },
+      { role: "windowMenu" },
+    ]),
+  );
+
+  // only our own page may talk to the main process
+  const guard = (fn) => async (event, ...args) => {
+    if (!isOurs(event.senderFrame && event.senderFrame.url)) throw new Error("forbidden");
+    return fn(...args);
+  };
+  fsbridge.register({ ipcMain, guard, getWindow: () => mainWindow });
+  const boardFile = () => path.join(app.getPath("userData"), "reminder-board.json");
+  ipcMain.handle("telegram:status", guard(() => telegram.status()));
+  ipcMain.handle("telegram:saveConfig", guard((cfg) => telegram.saveConfig(cfg)));
+  ipcMain.handle("telegram:detectChat", guard(() => telegram.detectChat()));
+  ipcMain.handle("telegram:test", guard(async () => {
+    await telegram.sendMessage("✅ Atlas Canvas: η σύνδεση με το Telegram δουλεύει.");
+    return true;
+  }));
+  ipcMain.handle("telegram:sendImage", guard(async (buf, caption) => {
+    await telegram.sendImage(Buffer.from(buf), typeof caption === "string" ? caption.slice(0, 900) : "");
+    return true;
+  }));
+  ipcMain.handle("reminders:sync", guard((list) => reminders.sync(list)));
+  ipcMain.handle("board:load", guard(() => {
+    try {
+      return fs.readFileSync(boardFile(), "utf8");
+    } catch {
+      return null;
+    }
+  }));
+  ipcMain.handle("board:save", guard((json) => {
+    if (typeof json !== "string") throw new Error("bad data");
+    const tmp = boardFile() + ".tmp";
+    fs.writeFileSync(tmp, json);
+    fs.renameSync(tmp, boardFile());
+    return true;
+  }));
+
+  createWindow();
+  reminders.start();
+
+  const showWindow = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+    else {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  };
+  try {
+    tray = new Tray(nativeImage.createEmpty());
+    tray.setTitle("✎");
+    tray.setToolTip("Atlas Canvas");
+    const rebuild = () =>
+      tray.setContextMenu(
+        Menu.buildFromTemplate([
+          { label: "Άνοιγμα Atlas Canvas", click: showWindow },
+          {
+            label: "Άνοιγμα κατά το login",
+            type: "checkbox",
+            checked: app.getLoginItemSettings().openAtLogin,
+            click: (item) => {
+              app.setLoginItemSettings({ openAtLogin: item.checked });
+              rebuild();
+            },
+          },
+          { type: "separator" },
+          { label: "Έξοδος", click: () => app.quit() },
+        ]),
+      );
+    rebuild();
+    tray.on("click", showWindow);
+  } catch (e) {
+    console.warn("tray not available", e.message);
+  }
+  app.on("activate", showWindow);
+});
+
+app.on("window-all-closed", () => {
+  // stay alive: reminders are sent from here
+});

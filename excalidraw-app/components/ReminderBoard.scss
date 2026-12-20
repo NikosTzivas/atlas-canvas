@@ -1,0 +1,414 @@
+// Reminders board. Look and tokens follow the Backup Drop design kit:
+// mint accent, white cards with soft borders, pill chips, status marks, light/dark.
+.reminder-board {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --line: #e1e6eb;
+  --line-2: #cfd7de;
+  --line-3: #b9c3cc;
+  --hover: #edf1f4;
+  --text: #17202a;
+  --muted: #5d6b78;
+  --faint: #8c99a5;
+  --accent: #34d399;
+  --accent-hover: #2cc58d;
+  --accent-ink: #04140d;
+  --ok: #0f9d6b;
+  --warn: #a8700f;
+  --bad: #d23f4c;
+  --info: #2878cc;
+  --orange: #e8590c;
+
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+
+  .i {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rb-editor {
+    position: absolute;
+    inset: 64px 0 0 0;
+  }
+  // the main app's sidebar toggle means nothing inside the board
+  .sidebar-trigger,
+  .default-sidebar-trigger {
+    display: none !important;
+  }
+
+  /* ---- header ---- */
+  .rb-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .rb-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .rb-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    flex: none;
+  }
+  .rb-title {
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: 0.1px;
+  }
+  .rb-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 1px;
+  }
+  .rb-mark {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid var(--faint);
+    flex: none;
+    &.ok {
+      background: var(--ok);
+      border-color: var(--ok);
+      animation: rb-ring 2.6s ease-out infinite;
+    }
+  }
+  @keyframes rb-ring {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); }
+    70%, 100% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  }
+  .rb-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+    &.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.07); }
+    &.warn { color: var(--warn); border-color: rgba(233, 180, 76, 0.4); background: rgba(233, 180, 76, 0.07); }
+  }
+  .rb-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ---- buttons (every <button> inside the board) ---- */
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 13px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+    &:hover:not(:disabled) { background: var(--hover); border-color: var(--line-3); }
+    &:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+    &:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+    &:disabled { opacity: 0.42; cursor: default; }
+    &.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      &:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    }
+    &.icon { width: 32px; padding: 0; justify-content: center; }
+  }
+  input,
+  select {
+    font: inherit;
+    font-size: 12.5px;
+    height: 32px;
+    padding: 0 10px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    outline: none;
+    &:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18); }
+  }
+
+  /* ---- side panel ---- */
+  .rb-panel {
+    position: absolute;
+    top: 76px;
+    right: 14px;
+    width: 304px;
+    max-height: calc(100% - 92px);
+    overflow-y: auto;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .rb-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 6px 22px rgba(20, 30, 40, 0.08);
+  }
+  .rb-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+  }
+  .rb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rb-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--line-3);
+    flex: none;
+    &.on { background: var(--orange); }
+  }
+  .rb-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  }
+  .rb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rb-pill {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+  }
+  .rb-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    background: rgba(52, 211, 153, 0.07);
+    cursor: pointer;
+    input { width: 16px; height: 16px; margin: 2px 0 0; padding: 0; accent-color: var(--ok); flex: none; }
+    small { display: block; color: var(--muted); font-size: 11.5px; }
+  }
+  .rb-row { display: flex; gap: 8px; }
+  .rb-empty { text-align: center; color: var(--muted); padding: 10px 4px; line-height: 1.5; }
+  .rb-empty-icon { font-size: 1.5rem; margin-bottom: 4px; }
+  .rb-hint { color: var(--muted); font-size: 12px; }
+  .rb-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 260px;
+    overflow: auto;
+    li.is-past { opacity: 0.5; }
+  }
+  .rb-item {
+    width: 100%;
+    height: auto;
+    padding: 7px 10px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    border-color: transparent;
+    background: transparent;
+    font-weight: 400;
+    text-align: left;
+  }
+  .rb-text { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 12.5px; }
+  .rb-when { color: var(--muted); font-size: 11.5px; }
+  .rb-toast {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: 0 6px 22px rgba(20, 30, 40, 0.1);
+    font-size: 12.5px;
+  }
+  .rb-ok, .tg-ok { color: var(--ok); }
+  .rb-err, .tg-err { color: var(--bad); }
+
+  /* ---- Telegram dialog ---- */
+  .rb-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: rgba(20, 30, 40, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tg-settings {
+    width: min(540px, 92vw);
+    max-height: 88vh;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 24px 60px rgba(20, 30, 40, 0.22);
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; }
+    .tg-title { font-size: 15px; font-weight: 650; }
+    .tg-steps { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+    .tg-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  }
+
+  /* ---- dark: follows the main app's theme ---- */
+  :root.dark & {
+    --bg: #0b0f12;
+    --surface: #11161b;
+    --surface-2: #161c22;
+    --line: #212a32;
+    --line-2: #2c3741;
+    --line-3: #3a4753;
+    --hover: #1c242c;
+    --text: #e7edf1;
+    --muted: #8a97a3;
+    --faint: #5b6975;
+    --accent-hover: #4be0aa;
+    --ok: #34d399;
+    --warn: #e9b44c;
+    --bad: #f0707b;
+    --info: #53a9ec;
+  }
+}
+
+/* the button next to the sidebar toggle, same look as Backup Drop's .btn */
+.reminder-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 2.5rem;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary-color, #17202a);
+  background: var(--island-bg-color, #fff);
+  border: 1px solid var(--default-border-color, #cfd7de);
+  border-radius: 0.625rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  &:hover { background: var(--button-hover-bg, #edf1f4); border-color: #34d399; }
+}
+
+/* autosave status button (next to Reminders) */
+.atlas-topbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.autosave-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 2.5rem;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary-color, #17202a);
+  background: var(--island-bg-color, #fff);
+  border: 1px solid var(--default-border-color, #cfd7de);
+  border-radius: 0.625rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  &:hover:not(:disabled) { background: var(--button-hover-bg, #edf1f4); }
+  &:disabled { cursor: default; opacity: 0.75; }
+  .autosave-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid #8c99a5;
+    flex: none;
+  }
+  .autosave-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: #0f9d6b;
+  }
+  &.is-saved .autosave-dot,
+  &.is-journal .autosave-dot { background: #0f9d6b; border-color: #0f9d6b; }
+  &.is-pending .autosave-dot { background: #e9b44c; border-color: #e9b44c; }
+  &.is-saving .autosave-dot {
+    border-color: rgba(83, 169, 236, 0.3);
+    border-top-color: #53a9ec;
+    animation: autosave-rot 0.8s linear infinite;
+  }
+  &.is-error { color: #d23f4c; border-color: #d23f4c; }
+  &.is-error .autosave-dot { background: #d23f4c; border-color: #d23f4c; }
+}
+@keyframes autosave-rot { to { transform: rotate(360deg); } }
+
+// ---- motion ----
+@keyframes rb-open {
+  from { opacity: 0; transform: scale(0.985) translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rb-slide-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+.reminder-board {
+  animation: rb-open 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  .rb-panel { animation: rb-slide-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 80ms both; }
+  button { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms ease; }
+  button:active:not(:disabled) { transform: scale(0.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reminder-board, .reminder-board * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

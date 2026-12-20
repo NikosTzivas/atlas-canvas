@@ -1,0 +1,160 @@
+import { useEffect } from "react";
+
+import { isSceneDirty } from "@excalidraw/excalidraw/data/json";
+
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+
+import { fileMeta } from "../data/desktopFs";
+import { setAutosave } from "../data/autosaveStatus";
+import {
+  getWorkspaceDirFor,
+  removeJournal,
+  writeJournal,
+} from "../data/journal";
+
+const DEBOUNCE_MS = (window as any).__ATLAS_DEBOUNCE_MS ?? 500; // after the last change
+const MAX_WAIT_MS = 3000; // while you keep drawing
+const BIG_FILE_BYTES = 20 * 1024 * 1024; // above this: journal + merge when idle
+const idleMergeMs = (): number => (window as any).__ATLAS_IDLE_MS ?? 60000;
+
+/**
+ * Autosave on every change (renders nothing).
+ *  - small canvas: the real .excalidraw file is rewritten shortly after each change
+ *  - big canvas (images): a small journal file is written (fast); merged into the real file when idle
+ * Progress is shown by <AutosaveButton/> through autosaveStatus.
+ */
+export const AutosaveJournal = ({
+  excalidrawAPI,
+}: {
+  excalidrawAPI: ExcalidrawImperativeAPI;
+}) => {
+  useEffect(() => {
+    let debounce: number | undefined;
+    let maxWait: number | undefined;
+    let idle: number | undefined;
+    let running = false;
+    let again = false;
+    let journalFor: string | null = null;
+
+    const clearTimers = () => {
+      window.clearTimeout(debounce);
+      window.clearTimeout(maxWait);
+      debounce = maxWait = undefined;
+    };
+
+    const mergeNow = async (name: string) => {
+      const dir = await getWorkspaceDirFor(name);
+      setAutosave("saving", "συγχώνευση στο αρχείο…");
+      if (await excalidrawAPI.saveToActiveFile()) {
+        if (dir) {
+          await removeJournal(dir, name);
+        }
+        journalFor = null;
+        setAutosave("saved");
+      } else {
+        setAutosave("error", "Η αποθήκευση στο αρχείο απέτυχε");
+      }
+    };
+
+    const flush = async () => {
+      clearTimers();
+      if (running) {
+        again = true;
+        return;
+      }
+      running = true;
+      try {
+        const handle = excalidrawAPI.getAppState().fileHandle;
+        if (!handle) {
+          setAutosave("none");
+          return;
+        }
+        const name = handle.name;
+        const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
+        if (!isSceneDirty(elements)) {
+          setAutosave(journalFor === name ? "journal" : "saved");
+          return;
+        }
+        setAutosave("saving");
+        const size = (await fileMeta(handle)).size;
+        if (size <= BIG_FILE_BYTES) {
+          if (await excalidrawAPI.saveToActiveFile()) {
+            setAutosave("saved");
+          } else {
+            setAutosave("error", "Η αποθήκευση απέτυχε");
+          }
+          return;
+        }
+        const dir = await getWorkspaceDirFor(name);
+        if (!dir) {
+          setAutosave("error", "Δεν υπάρχει πρόσβαση στον φάκελο (Επαναφορά πρόσβασης στο Projects)");
+          return;
+        }
+        await writeJournal(dir, name, elements, excalidrawAPI.getFiles());
+        journalFor = name;
+        setAutosave("journal");
+        window.clearTimeout(idle);
+        idle = window.setTimeout(() => {
+          const still = excalidrawAPI.getAppState().fileHandle?.name;
+          if (still === name && isSceneDirty(excalidrawAPI.getSceneElementsIncludingDeleted())) {
+            mergeNow(name).catch(() => setAutosave("error", "Η συγχώνευση απέτυχε"));
+          }
+        }, idleMergeMs());
+      } catch (error) {
+        console.warn("autosave failed", error);
+        setAutosave("error", String((error as Error)?.message || error));
+      } finally {
+        running = false;
+        if (again) {
+          again = false;
+          schedule();
+        }
+      }
+    };
+
+    const schedule = () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(flush, DEBOUNCE_MS);
+      if (maxWait === undefined) {
+        maxWait = window.setTimeout(flush, MAX_WAIT_MS);
+      }
+    };
+
+    let lastDirty = false;
+    const unsubscribe = excalidrawAPI.onChange((elements) => {
+      const handle = excalidrawAPI.getAppState().fileHandle;
+      if (!handle) {
+        setAutosave("none");
+        return;
+      }
+      const dirty = isSceneDirty(elements);
+      if (dirty) {
+        setAutosave("pending");
+        schedule();
+      } else if (lastDirty) {
+        // saved elsewhere (Ctrl+S / switching canvas)
+        setAutosave("saved");
+      }
+      lastDirty = dirty;
+    });
+
+    // Ctrl/Cmd+S or the button: save right now
+    const onSaveNow = () => {
+      const name = excalidrawAPI.getAppState().fileHandle?.name;
+      if (name) {
+        clearTimers();
+        mergeNow(name).catch(() => setAutosave("error", "Η αποθήκευση απέτυχε"));
+      }
+    };
+    window.addEventListener("atlas-save-now", onSaveNow);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener("atlas-save-now", onSaveNow);
+      clearTimers();
+      window.clearTimeout(idle);
+    };
+  }, [excalidrawAPI]);
+
+  return null;
+};

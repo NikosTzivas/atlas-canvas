@@ -86,7 +86,22 @@ function createWindow() {
   return win;
 }
 
+// only one copy may run: two copies would both send every reminder and backup
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
+
 app.whenReady().then(() => {
+  if (!gotLock) return;
   if (!WEB_DIR) {
     dialog.showErrorBox("Atlas Canvas", "Δεν βρέθηκε το build της εφαρμογής (web/ ή ../excalidraw-app/build).");
     app.quit();

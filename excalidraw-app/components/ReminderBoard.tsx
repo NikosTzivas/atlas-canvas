@@ -20,7 +20,6 @@ import {
   saveBoard,
   syncReminders,
   targetOf,
-  contentOf,
   textOf,
 } from "../data/reminderStore";
 
@@ -403,7 +402,7 @@ const Board = ({ onClose }: { onClose: () => void }) => {
             return r;
           }
           try {
-            const content = contentOf(box, l.e);
+            const content = l.e.filter((e) => !e.isDeleted);
             const key = content.map((e) => `${e.id}:${e.version}`).join("|");
             const hit = imageCache.current.get(r.id);
             if (hit && hit.key === key) {

@@ -467,6 +467,7 @@ export class MinimapController {
 
   private onPointerDown = (event: PointerEvent) => {
     if (
+      (event.target as Element | null)?.closest?.("[data-minimap-ui]") ||
       event.button !== 0 ||
       this.drag ||
       !this.transform ||

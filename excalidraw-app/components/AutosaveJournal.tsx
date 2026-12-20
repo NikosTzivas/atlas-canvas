@@ -5,6 +5,7 @@ import { isSceneDirty } from "@excalidraw/excalidraw/data/json";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
 import { fileMeta } from "../data/desktopFs";
+import { tr } from "../data/i18n";
 import { setAutosave } from "../data/autosaveStatus";
 import {
   getWorkspaceDirFor,
@@ -44,7 +45,7 @@ export const AutosaveJournal = ({
 
     const mergeNow = async (name: string) => {
       const dir = await getWorkspaceDirFor(name);
-      setAutosave("saving", "συγχώνευση στο αρχείο…");
+      setAutosave("saving", tr("merging into the file…"));
       if (await excalidrawAPI.saveToActiveFile()) {
         if (dir) {
           await removeJournal(dir, name);
@@ -52,7 +53,7 @@ export const AutosaveJournal = ({
         journalFor = null;
         setAutosave("saved");
       } else {
-        setAutosave("error", "Η αποθήκευση στο αρχείο απέτυχε");
+        setAutosave("error", tr("Saving to the file failed"));
       }
     };
 
@@ -81,13 +82,13 @@ export const AutosaveJournal = ({
           if (await excalidrawAPI.saveToActiveFile()) {
             setAutosave("saved");
           } else {
-            setAutosave("error", "Η αποθήκευση απέτυχε");
+            setAutosave("error", tr("Saving failed"));
           }
           return;
         }
         const dir = await getWorkspaceDirFor(name);
         if (!dir) {
-          setAutosave("error", "Δεν υπάρχει πρόσβαση στον φάκελο (Επαναφορά πρόσβασης στο Projects)");
+          setAutosave("error", tr("No access to the folder (use Restore access in Projects)"));
           return;
         }
         await writeJournal(dir, name, elements, excalidrawAPI.getFiles());
@@ -97,7 +98,7 @@ export const AutosaveJournal = ({
         idle = window.setTimeout(() => {
           const still = excalidrawAPI.getAppState().fileHandle?.name;
           if (still === name && isSceneDirty(excalidrawAPI.getSceneElementsIncludingDeleted())) {
-            mergeNow(name).catch(() => setAutosave("error", "Η συγχώνευση απέτυχε"));
+            mergeNow(name).catch(() => setAutosave("error", tr("Merging failed")));
           }
         }, idleMergeMs());
       } catch (error) {
@@ -143,7 +144,7 @@ export const AutosaveJournal = ({
       const name = excalidrawAPI.getAppState().fileHandle?.name;
       if (name) {
         clearTimers();
-        mergeNow(name).catch(() => setAutosave("error", "Η αποθήκευση απέτυχε"));
+        mergeNow(name).catch(() => setAutosave("error", tr("Saving failed")));
       }
     };
     window.addEventListener("atlas-save-now", onSaveNow);

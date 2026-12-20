@@ -3,6 +3,10 @@ import { useI18n } from "@excalidraw/excalidraw/i18n";
 import { WelcomeScreen } from "@excalidraw/excalidraw/index";
 import React from "react";
 
+import { tr, useLang } from "../data/i18n";
+
+import logoUrl from "./atlas-logo.png";
+
 import { isExcalidrawPlusSignedUser } from "../app_constants";
 
 export const AppWelcomeScreen: React.FC<{
@@ -10,6 +14,7 @@ export const AppWelcomeScreen: React.FC<{
   isCollabEnabled: boolean;
 }> = React.memo((props) => {
   const { t } = useI18n();
+  useLang();
   let headingContent;
 
   if (isExcalidrawPlusSignedUser) {
@@ -34,11 +39,9 @@ export const AppWelcomeScreen: React.FC<{
   } else {
     headingContent = (
       <>
-        {t("welcomeScreen.app.center_heading")}
+        {tr("Your canvases are saved as files in your project folders.")}
         <br />
-        {t("welcomeScreen.app.center_heading_line2")}
-        <br />
-        {t("welcomeScreen.app.center_heading_line3")}
+        {tr("Open a folder in the Projects panel to start.")}
       </>
     );
   }
@@ -51,7 +54,12 @@ export const AppWelcomeScreen: React.FC<{
       <WelcomeScreen.Hints.ToolbarHint />
       <WelcomeScreen.Hints.HelpHint />
       <WelcomeScreen.Center>
-        <WelcomeScreen.Center.Logo />
+        <WelcomeScreen.Center.Logo>
+          <div className="atlas-welcome-logo">
+            <img src={logoUrl} alt="" width={64} height={64} />
+            <span>Atlas Canvas</span>
+          </div>
+        </WelcomeScreen.Center.Logo>
         <WelcomeScreen.Center.Heading>
           {headingContent}
         </WelcomeScreen.Center.Heading>

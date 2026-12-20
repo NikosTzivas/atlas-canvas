@@ -1,47 +1,82 @@
 # Atlas Canvas
 
-A fork of [Excalidraw](https://github.com/excalidraw/excalidraw) tuned for **very large, image-heavy canvases** (hundreds of MB, thousands of images), with a native macOS app, a project browser, crash-safe autosave and Telegram reminders.
+Atlas Canvas is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw) designed for very large, image-heavy canvases: files of hundreds of megabytes with thousands of embedded images. It adds on-demand image loading, a project browser, crash-safe autosave, a themable interface in English and Greek, and a macOS desktop app with Telegram reminders.
 
-> Upstream Excalidraw loads every embedded image into memory when you open a file. A 500 MB canvas with ~1,300 images is enough to freeze or crash a normal browser tab. Atlas Canvas keeps images on disk and decodes only the ones you can actually see.
+Interactive documentation: open [`docs/index.html`](docs/index.html) locally, or enable GitHub Pages for the `docs` folder.
+
+## Why it exists
+
+Upstream Excalidraw reads every embedded image into memory when a file is opened. A canvas of about 500 MB with roughly 1,300 images is enough to freeze or crash a browser tab. Atlas Canvas keeps the file on disk, remembers where each image lives, and decodes an image only when it is about to be drawn.
+
+![Architecture](docs/img/architecture.svg)
 
 ## Features
 
-| Area | What it does |
+| Area | Description |
 | --- | --- |
-| **Lazy images** | Large `.excalidraw` files are stream-scanned once; images are decoded on demand from the file. Plain `.excalidraw` stays fully compatible with upstream Excalidraw. |
-| **Projects sidebar** | Add one or more folders, all `.excalidraw` files are listed automatically (sub-folders included), with filter, size and "modified" info. |
-| **Autosave** | Every change is saved. Small canvases rewrite the file; big ones append to a `.journal` file next to it and merge into the real file when you stop. A status button shows the state. |
-| **Unlimited undo/redo** | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Y`. |
-| **Reminders** | A second board where each box can carry a reminder time and repeat rule. Notifications go to Telegram, optionally with a picture of the box, even when the window is closed (menu-bar app). |
-| **Desktop app** | Electron shell for macOS: native folder dialog, menu-bar tray, hide-on-close, launch at login. |
-| **No tracking** | Analytics/telemetry hosts are blocked; there is no account and no cloud. |
+| Lazy images | Files of 32 MB or more are stream-scanned once; images are read from disk on demand. Files stay plain `.excalidraw` and open in upstream Excalidraw. |
+| Projects | Add several folders; every `.excalidraw` file is listed automatically with filter, size and modification time. |
+| Autosave | Every change is saved. Large canvases append to a journal side file and merge into the real file when idle. A status button shows the state. |
+| Undo and redo | Unlimited history. `Ctrl/Cmd+Z`, `Ctrl/Cmd+Y`. |
+| Reminders | A second board where each box can carry a time and repeat rule. Notifications go to Telegram, optionally with a picture of the box. |
+| Minimap | Three sizes, plus export of the whole canvas to PNG from the minimap toolbar. |
+| Settings | 233 colour themes, a custom colour editor with contrast check, theme import and export, Liquid Glass surfaces, an animated colour wash, motion level, corner radius, density. |
+| Languages | English and Greek, switchable at runtime or following the system language. |
+| Desktop app | Electron shell for macOS: native folder dialog, menu-bar tray, hide on close, launch at login. |
 
-## Quick start (web)
+## How lazy loading works
 
-Requires Node ≥ 22.13 and pnpm ≥ 11.
+![Lazy loading](docs/img/lazy-loading.svg)
+
+1. The file is read in 16 MB chunks. Image payloads are located by pattern and their byte ranges recorded; they are not kept in memory.
+2. The remaining JSON (elements without image data) is parsed normally.
+3. When an image enters the viewport it is read from its byte range, decoded through a temporary blob URL, and drawn. The URL is revoked as soon as the image has loaded.
+
+Limitation: exporting the whole canvas to PNG with every image needs those images in memory. The minimap export therefore draws placeholders by default and loads image data only when you hold Shift while clicking the button.
+
+## Autosave and journal
+
+![Autosave](docs/img/autosave.svg)
+
+Small canvases are rewritten atomically. For large ones, rewriting hundreds of megabytes on every change would be too slow, so changes go into a small `.journal` file next to the canvas (elements plus images added since opening). The journal is merged into the file when you stop editing or press `Ctrl/Cmd+S`. If the app closes unexpectedly, the next open of that canvas offers to restore the newer journal.
+
+## Themes and appearance
+
+![Theme pipeline](docs/img/themes.svg)
+
+A theme is five colours. `deriveTokens()` computes borders, hover and pressed states, muted text and status colours, and writes them as CSS variables. Excalidraw's own variables are mapped onto the same tokens, so the editor and the Atlas panels always match. Glass, wash, motion and density are data attributes on `<html>`.
+
+The wash background is visible behind the Reminders board, the Settings window and menus. The drawing canvas itself is opaque; an optional tint overlay colours it without ever being saved into files or exports.
+
+## Quick start
+
+Requires Node 22.13 or newer and pnpm 11 or newer.
 
 ```bash
 pnpm install
-pnpm start          # dev server
-pnpm build:app      # production build -> excalidraw-app/build
+pnpm start
+pnpm build:app
 ```
 
-## Desktop app (macOS)
+The production build is written to `excalidraw-app/build`. The macOS app is described in [`desktop/README.md`](desktop/README.md).
 
-See [`desktop/README.md`](desktop/README.md).
+## Security model
 
-## Privacy and security
-
-- The Telegram bot token is typed **inside the app only**. It is stored encrypted with Electron `safeStorage` (macOS Keychain) in the main process and is never sent back to the page.
-- The page cannot read arbitrary files: folder access goes through the main process, is limited to folders you added, rejects `..` and symlink escapes, and writes are atomic (temp file + rename).
-- No secrets live in this repository. `.env*` files contain only upstream's public, non-secret endpoints; Firebase/collaboration keys were removed.
+| Concern | Approach |
+| --- | --- |
+| Telegram bot token | Entered inside the app only. Encrypted with Electron `safeStorage` (macOS Keychain) in the main process; never sent back to the page. |
+| File access | The main process shows the folder dialog and performs all reads and writes, limited to folders you added. Path traversal and symlink escapes are rejected. Writes use a temporary file and rename. |
+| IPC | Handlers verify the sender URL. |
+| Telemetry | Analytics and error-reporting endpoints removed. No account, no cloud. |
+| Repository | No secrets. Environment files hold only public upstream endpoints. |
 
 ## Limitations
 
-- The UI text is currently Greek; there is no language switch yet.
-- The desktop app is macOS-focused. It is not code-signed with an Apple Developer ID (ad-hoc signature only).
-- Real-time collaboration and Excalidraw+ features of upstream are removed or inactive.
+- The macOS app is not signed with an Apple Developer ID.
+- Greek translations of Excalidraw's own menus are complete only where upstream provides them; Atlas panels are fully translated.
+- Real-time collaboration and Excalidraw+ features are removed.
+- Electron main-process messages (menus, tray, Telegram errors) are not yet translated.
 
 ## Credits and license
 
-Built on [Excalidraw](https://github.com/excalidraw/excalidraw) by the Excalidraw contributors. Released under the MIT license, see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
+Built on [Excalidraw](https://github.com/excalidraw/excalidraw) by its contributors. MIT license, see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).

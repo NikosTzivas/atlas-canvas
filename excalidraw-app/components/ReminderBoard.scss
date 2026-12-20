@@ -1,23 +1,6 @@
 // Reminders board. Look and tokens follow the Backup Drop design kit:
 // mint accent, white cards with soft borders, pill chips, status marks, light/dark.
 .reminder-board {
-  --bg: #f3f5f7;
-  --surface: #ffffff;
-  --surface-2: #f6f8fa;
-  --line: #e1e6eb;
-  --line-2: #cfd7de;
-  --line-3: #b9c3cc;
-  --hover: #edf1f4;
-  --text: #17202a;
-  --muted: #5d6b78;
-  --faint: #8c99a5;
-  --accent: #34d399;
-  --accent-hover: #2cc58d;
-  --accent-ink: #04140d;
-  --ok: #0f9d6b;
-  --warn: #a8700f;
-  --bad: #d23f4c;
-  --info: #2878cc;
   --orange: #e8590c;
 
   position: fixed;
@@ -302,25 +285,6 @@
     .tg-title { font-size: 15px; font-weight: 650; }
     .tg-steps { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
     .tg-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-  }
-
-  /* ---- dark: follows the main app's theme ---- */
-  :root.dark & {
-    --bg: #0b0f12;
-    --surface: #11161b;
-    --surface-2: #161c22;
-    --line: #212a32;
-    --line-2: #2c3741;
-    --line-3: #3a4753;
-    --hover: #1c242c;
-    --text: #e7edf1;
-    --muted: #8a97a3;
-    --faint: #5b6975;
-    --accent-hover: #4be0aa;
-    --ok: #34d399;
-    --warn: #e9b44c;
-    --bad: #f0707b;
-    --info: #53a9ec;
   }
 }
 

@@ -1,4 +1,6 @@
 import { setAutosave } from "../data/autosaveStatus";
+import { beginBusy, endBusy } from "../data/motion";
+import { dateLocale, getLang, tr, useLang } from "../data/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { restoreElements } from "@excalidraw/excalidraw/data/restore";
@@ -33,16 +35,16 @@ const formatSize = (bytes: number) =>
 const formatAgo = (ts: number) => {
   const mins = Math.round((Date.now() - ts) / 60000);
   if (mins < 1) {
-    return "τώρα";
+    return tr("now");
   }
   if (mins < 60) {
-    return `${mins} λ. πριν`;
+    return tr("{n} min ago", { n: mins });
   }
   const hours = Math.round(mins / 60);
   if (hours < 24) {
-    return `${hours} ώρ. πριν`;
+    return tr("{n} h ago", { n: hours });
   }
-  return `${Math.round(hours / 24)} μ. πριν`;
+  return tr("{n} d ago", { n: Math.round(hours / 24) });
 };
 
 type RootState = {
@@ -57,6 +59,7 @@ export const ProjectsPanel = ({
 }: {
   excalidrawAPI: ExcalidrawImperativeAPI;
 }) => {
+  useLang();
   const [roots, setRoots] = useState<RootState[] | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -74,7 +77,7 @@ export const ProjectsPanel = ({
       try {
         return { dir, access: "granted", projects: await listProjects(dir, index) };
       } catch (e: any) {
-        return { dir, access: "granted", projects: [], error: e?.message || "Δεν διαβάστηκε ο φάκελος" };
+        return { dir, access: "granted", projects: [], error: e?.message || tr("The folder could not be read") };
       }
     },
     [],
@@ -100,7 +103,7 @@ export const ProjectsPanel = ({
       }
     } catch (e: any) {
       if (e?.name !== "AbortError") {
-        setError(e?.message || "Δεν επιλέχθηκε φάκελος");
+        setError(e?.message || tr("No folder was chosen"));
       }
     }
   };
@@ -121,6 +124,7 @@ export const ProjectsPanel = ({
       return;
     }
     busyRef.current = true;
+    beginBusy();
     setError(null);
     try {
       const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
@@ -128,7 +132,7 @@ export const ProjectsPanel = ({
       if (currentName && isSceneDirty(elements)) {
         // autosave normally already did this; make sure before switching
         if (!(await excalidrawAPI.saveToActiveFile())) {
-          setError("Η αποθήκευση του τρέχοντος καμβά απέτυχε. Δεν έγινε αλλαγή.");
+          setError(tr("Saving the current canvas failed. Nothing was changed."));
           return;
         }
       }
@@ -156,11 +160,10 @@ export const ProjectsPanel = ({
       const journal = await readJournal(entry.parent, entry.name);
       if (journal) {
         if (journal.savedAt > file.lastModified) {
-          const when = new Date(journal.savedAt).toLocaleString("el-GR");
+          const when = new Date(journal.savedAt).toLocaleString(dateLocale(getLang()));
           if (
             window.confirm(
-              `Βρέθηκαν μη αποθηκευμένες αλλαγές για το «${entry.name}» (${when}).\n\n` +
-                "OK = επαναφορά\nCancel = απόρριψη",
+              tr("Unsaved changes were found for “{name}” ({when}).\n\nOK = restore\nCancel = discard", { name: entry.name, when }),
             )
           ) {
             const files = Object.values(journal.newFiles ?? {});
@@ -179,8 +182,9 @@ export const ProjectsPanel = ({
       }
       await refreshAll();
     } catch (e: any) {
-      setError(e?.message || "Δεν άνοιξε το αρχείο");
+      setError(e?.message || tr("The file could not be opened"));
     } finally {
+      endBusy();
       setBusyKey(null);
       busyRef.current = false;
     }
@@ -190,7 +194,7 @@ export const ProjectsPanel = ({
     return (
       <div className="projects-panel">
         <p className="projects-empty">
-          Ο browser δεν υποστηρίζει επιλογή φακέλου. Χρησιμοποίησε Chrome ή Edge.
+          {tr("This browser cannot pick folders. Use Chrome or Edge.")}
         </p>
       </div>
     );
@@ -207,18 +211,18 @@ export const ProjectsPanel = ({
         </div>
         <div className="projects-header-actions">
           {!!roots?.length && (
-            <button type="button" className={`projects-icon-btn${refreshing ? " is-spinning" : ""}`} title="Ανανέωση λίστας" onClick={() => refreshAll()}>
+            <button type="button" className={`projects-icon-btn${refreshing ? " is-spinning" : ""}`} title={tr("Refresh list")} onClick={() => refreshAll()}>
               ↻
             </button>
           )}
-          <button type="button" className="projects-icon-btn" title="Πρόσθεσε φάκελο" onClick={chooseFolder}>
-            ＋ Φάκελος
+          <button type="button" className="projects-icon-btn" title={tr("Add a folder")} onClick={chooseFolder}>
+            {tr("＋ Folder")}
           </button>
         </div>
       </div>
 
       {roots === null && (
-        <div className="projects-skeleton" aria-label="Φόρτωση">
+        <div className="projects-skeleton" aria-label={tr("Loading")}>
           {[0, 1, 2, 3].map((i) => (
             <div className="projects-skeleton-row" key={i} style={{ animationDelay: `${i * 90}ms` }} />
           ))}
@@ -227,9 +231,9 @@ export const ProjectsPanel = ({
 
       {roots?.length === 0 && (
         <div className="projects-empty">
-          <p>Διάλεξε έναν ή περισσότερους φακέλους. Βρίσκω αυτόματα όλα τα .excalidraw μέσα τους (και στους υποφακέλους).</p>
+          <p>{tr("Pick one or more folders. All .excalidraw files inside them (and in sub-folders) are found automatically.")}</p>
           <button type="button" className="projects-primary" onClick={chooseFolder}>
-            Άνοιγμα φακέλου
+            {tr("Open folder")}
           </button>
         </div>
       )}
@@ -237,7 +241,7 @@ export const ProjectsPanel = ({
       {total > 8 && (
         <input
           className="projects-filter"
-          placeholder="Αναζήτηση καμβά…"
+          placeholder={tr("Search canvases…")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -251,21 +255,21 @@ export const ProjectsPanel = ({
           <section className="projects-root" key={i}>
             <div className="projects-folder">
               <span className="projects-folder-name">📁 {r.dir.name}</span>
-              <button type="button" className="projects-icon-btn" title="Αφαίρεση φακέλου από τη λίστα (δεν σβήνει αρχεία)" onClick={() => forget(r)}>
+              <button type="button" className="projects-icon-btn" title={tr("Remove folder from the list (no files are deleted)")} onClick={() => forget(r)}>
                 ✕
               </button>
             </div>
             {r.access === "needs-permission" && (
               <div className="projects-empty">
-                <p>Θέλει επιβεβαίωση πρόσβασης (μία φορά ανά συνεδρία).</p>
+                <p>{tr("Access needs to be confirmed (once per session).")}</p>
                 <button type="button" className="projects-primary" onClick={() => restoreAccess(r)}>
-                  Επαναφορά πρόσβασης
+                  {tr("Restore access")}
                 </button>
               </div>
             )}
             {r.error && <div className="projects-error">{r.error}</div>}
             {r.access === "granted" && !r.error && r.projects.length === 0 && (
-              <p className="projects-empty">Δεν βρέθηκαν αρχεία .excalidraw.</p>
+              <p className="projects-empty">{tr("No .excalidraw files found.")}</p>
             )}
             <ul className="projects-list">
               {items.map((p, i) => (
@@ -279,7 +283,7 @@ export const ProjectsPanel = ({
                     <span className="projects-item-name">{p.name.replace(/\.excalidraw$/i, "")}</span>
                     <span className="projects-item-meta">
                       {busyKey === p.key
-                        ? "άνοιγμα…"
+                        ? tr("opening…")
                         : `${p.subPath ? `${p.subPath} · ` : ""}${formatSize(p.size)} · ${formatAgo(p.lastModified)}`}
                     </span>
                   </button>

@@ -68,8 +68,9 @@ export const languages: Language[] = [
   ]
     .filter(
       (lang) =>
+        lang.code === "el-GR" || // Atlas Canvas ships Greek; missing strings fall back to English
         (percentages as Record<string, number>)[lang.code] >=
-        COMPLETION_THRESHOLD,
+          COMPLETION_THRESHOLD,
     )
     .sort((left, right) => (left.label > right.label ? 1 : -1)),
 ];

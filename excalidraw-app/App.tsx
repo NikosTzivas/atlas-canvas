@@ -103,6 +103,9 @@ import { AppFooter } from "./components/AppFooter";
 import { AutosaveJournal } from "./components/AutosaveJournal";
 import { AutosaveButton } from "./components/AutosaveButton";
 import { ReminderBoard } from "./components/ReminderBoard";
+import { SettingsDialog, SettingsButtonIcon } from "./components/SettingsDialog";
+import { applySettings, setEffectiveDark, useSettings } from "./data/settings";
+import { excalidrawLangCode, resolveLang, tr, useLang } from "./data/i18n";
 import { AppMainMenu } from "./components/AppMainMenu";
 import { AppWelcomeScreen } from "./components/AppWelcomeScreen";
 import {
@@ -379,6 +382,9 @@ const initializeScene = async (opts: {
 const ExcalidrawWrapper = () => {
   const excalidrawAPI = useExcalidrawAPI();
   const [reminderOpen, setReminderOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const atlasSettings = useSettings();
+  useLang();
 
   const [errorMessage, setErrorMessage] = useState("");
   const isCollabDisabled = isRunningInIframe();
@@ -386,6 +392,17 @@ const ExcalidrawWrapper = () => {
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
 
   const [langCode, setLangCode] = useAppLangCode();
+  useEffect(() => {
+    setEffectiveDark(editorTheme === "dark");
+  }, [editorTheme]);
+  useEffect(() => {
+    applySettings();
+  }, []);
+  useEffect(() => {
+    if (atlasSettings.lang !== "auto") {
+      setLangCode(excalidrawLangCode(resolveLang(atlasSettings.lang)));
+    }
+  }, [atlasSettings.lang, setLangCode]);
 
   const editorInterface = useEditorInterface();
 
@@ -1009,10 +1026,20 @@ const ExcalidrawWrapper = () => {
                 <button
                   type="button"
                   className="reminder-btn"
-                  title="Reminders"
+                  title={tr("Reminders")}
                   onClick={() => setReminderOpen(true)}
                 >
-                  🔔{!collapsed && " Reminders"}
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+                  {!collapsed && <span>{tr("Reminders")}</span>}
+                </button>
+                <button
+                  type="button"
+                  className="reminder-btn atlas-gear"
+                  title={tr("Settings")}
+                  aria-label={tr("Settings")}
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <SettingsButtonIcon />
                 </button>
               </div>
             )}
@@ -1263,6 +1290,16 @@ const ExcalidrawWrapper = () => {
         )}
       </Excalidraw>
       {reminderOpen && <ReminderBoard onClose={() => setReminderOpen(false)} />}
+      {settingsOpen && (
+        <SettingsDialog
+          onClose={() => setSettingsOpen(false)}
+          appTheme={appTheme}
+          setAppTheme={setAppTheme}
+        />
+      )}
+      <div id="atlas-canvas-tint" aria-hidden="true">
+        <div className="atlas-wash is-still" />
+      </div>
     </div>
   );
 };

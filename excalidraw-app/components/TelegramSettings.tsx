@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 
+import { tr, useLang } from "../data/i18n";
+
 type Status = Awaited<ReturnType<NonNullable<Window["atlas"]>["telegram"]["status"]>>;
 
 export const TelegramSettings = ({ onClose }: { onClose: () => void }) => {
+  useLang();
   const bridge = window.atlas?.telegram;
   const [status, setStatus] = useState<Status | null>(null);
   const [token, setToken] = useState("");
@@ -35,8 +38,8 @@ export const TelegramSettings = ({ onClose }: { onClose: () => void }) => {
   if (!bridge) {
     return (
       <div className="tg-settings">
-        <p>Το Telegram δουλεύει μόνο μέσα στην εφαρμογή Mac (Atlas Canvas.app).</p>
-        <button type="button" onClick={onClose}>Κλείσιμο</button>
+        <p>{tr("Telegram only works inside the desktop app.")}</p>
+        <button type="button" onClick={onClose}>{tr("Close")}</button>
       </div>
     );
   }
@@ -45,18 +48,18 @@ export const TelegramSettings = ({ onClose }: { onClose: () => void }) => {
     <div className="tg-settings">
       <div className="tg-title">Telegram</div>
       <ol className="tg-steps">
-        <li>Στο Telegram άνοιξε το <b>@BotFather</b>, γράψε <code>/newbot</code> και αντίγραψε το token.</li>
-        <li>Γράψε <code>/start</code> στο bot σου.</li>
-        <li>Βάλε εδώ το token και πάτα «Αποθήκευση», μετά «Βρες το chat μου».</li>
+        <li>{tr("In Telegram open @BotFather, write /newbot and copy the token.")}</li>
+        <li>{tr("Write /start to your bot.")}</li>
+        <li>{tr("Paste the token here, press “Save”, then “Find my chat”.")}</li>
       </ol>
 
       <label>
-        Token του bot {status?.configured && <span className="tg-ok">✓ αποθηκευμένο {status.botName}</span>}
+        {tr("Bot token")} {status?.configured && <span className="tg-ok">✓ {tr("saved")} {status.botName}</span>}
         <input
           type="password"
           autoComplete="off"
           spellCheck={false}
-          placeholder={status?.configured ? "(άφησέ το κενό για να μείνει το ίδιο)" : "123456:ABC…"}
+          placeholder={status?.configured ? tr("(leave empty to keep the current one)") : "123456:ABC…"}
           value={token}
           onChange={(e) => setToken(e.target.value)}
         />
@@ -66,7 +69,7 @@ export const TelegramSettings = ({ onClose }: { onClose: () => void }) => {
         <input
           type="text"
           spellCheck={false}
-          placeholder="π.χ. 123456789"
+          placeholder={tr("e.g. 123456789")}
           value={chatId}
           onChange={(e) => setChatId(e.target.value)}
         />
@@ -82,11 +85,11 @@ export const TelegramSettings = ({ onClose }: { onClose: () => void }) => {
               const s = await bridge.saveConfig({ token, chatId });
               setStatus(s);
               setToken("");
-              return `Αποθηκεύτηκε${s.botName ? " (" + s.botName + ")" : ""}.`;
+              return `${tr("Saved")}${s.botName ? " (" + s.botName + ")" : ""}.`;
             })
           }
         >
-          Αποθήκευση
+          {tr("Save")}
         </button>
         <button
           type="button"
@@ -96,23 +99,23 @@ export const TelegramSettings = ({ onClose }: { onClose: () => void }) => {
               const r = await bridge.detectChat();
               setChatId(r.chatId);
               setStatus(await bridge.status());
-              return `Βρέθηκε: ${r.name || r.chatId}`;
+              return tr("Found: {name}", { name: r.name || r.chatId });
             })
           }
         >
-          Βρες το chat μου
+          {tr("Find my chat")}
         </button>
         <button
           type="button"
           disabled={busy || !status?.configured}
-          onClick={() => run(async () => (await bridge.test(), "Στάλθηκε δοκιμαστικό μήνυμα."))}
+          onClick={() => run(async () => (await bridge.test(), tr("A test message was sent.")))}
         >
-          Δοκιμή
+          {tr("Test")}
         </button>
-        <button type="button" onClick={onClose}>Κλείσιμο</button>
+        <button type="button" onClick={onClose}>{tr("Close")}</button>
       </div>
       {status && !status.encryptionAvailable && (
-        <div className="tg-err">Το Keychain δεν είναι διαθέσιμο: το token δεν μπορεί να αποθηκευτεί.</div>
+        <div className="tg-err">{tr("The Keychain is not available: the token cannot be stored.")}</div>
       )}
       {msg && <div className={msg.ok ? "tg-ok" : "tg-err"}>{msg.text}</div>}
     </div>

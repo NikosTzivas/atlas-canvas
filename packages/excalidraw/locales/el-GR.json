@@ -206,7 +206,13 @@
     "showHints": "",
     "inputDevice": "",
     "inputDeviceTrackpad": "",
-    "inputDeviceMouse": ""
+    "inputDeviceMouse": "",
+    "tryExcalidrawPlus": "Δοκίμασε το Excalidraw+",
+    "plusFreeTrial": "14 ημέρες δωρεάν δοκιμή",
+    "addSelectionToLibrary": "Προσθήκη επιλογής στη βιβλιοθήκη",
+    "arrange": "Τακτοποίηση",
+    "convertToPieSlice": "Μετατροπή σε τομέα",
+    "zoomToFitEnlarge": "Προσαρμογή όλων των στοιχείων στην οθόνη (μεγέθυνση)"
   },
   "elementLink": {
     "title": "",
@@ -298,7 +304,8 @@
     "removeItemsFromsLibrary": "Διαγραφή {{count}} αντικειμένου(ων) από τη βιβλιοθήκη;",
     "invalidEncryptionKey": "Το κλειδί κρυπτογράφησης πρέπει να είναι 22 χαρακτήρες. Η ζωντανή συνεργασία είναι απενεργοποιημένη.",
     "collabOfflineWarning": "Δεν υπάρχει διαθέσιμη σύνδεση στο internet.\nΟι αλλαγές σας δεν θα αποθηκευτούν!",
-    "localStorageQuotaExceeded": ""
+    "localStorageQuotaExceeded": "",
+    "collabNewerVersion": "Ένας συνεργάτης έχει νεότερη έκδοση του Excalidraw. Ανανέωσε τη σελίδα για να συνεχίσεις τη συνεργασία."
   },
   "errors": {
     "unsupportedFileType": "Μη υποστηριζόμενος τύπος αρχείου.",
@@ -325,7 +332,9 @@
     },
     "asyncPasteFailedOnRead": "Δεν ήταν δυνατή η επικόλληση (δεν ήταν δυνατή η ανάγνωση από το πρόχειρο του συστήματος).",
     "asyncPasteFailedOnParse": "Αδυναμία επικόλλησης.",
-    "copyToSystemClipboardFailed": "Αδυναμία αντιγραφής στο πρόχειρο."
+    "copyToSystemClipboardFailed": "Αδυναμία αντιγραφής στο πρόχειρο.",
+    "saveFileError": "Δεν ήταν δυνατή η αποθήκευση του αρχείου. Δοκίμασε ξανά.",
+    "exportFileChanged": "Το PNG δεν εξήχθη επειδή το αρχείο έχει νεότερες αλλαγές."
   },
   "toolBar": {
     "selection": "Επιλογή",
@@ -420,7 +429,8 @@
   "canvasError": {
     "cannotShowPreview": "Αδυναμία εμφάνισης προεπισκόπησης",
     "canvasTooBig": "Ο καμβάς μπορεί να είναι μεγάλος.",
-    "canvasTooBigTip": "Συμβουλή: προσπαθήστε να μετακινήσετε τα πιο απομακρυσμένα στοιχεία λίγο πιο κοντά μαζί."
+    "canvasTooBigTip": "Συμβουλή: προσπαθήστε να μετακινήσετε τα πιο απομακρυσμένα στοιχεία λίγο πιο κοντά μαζί.",
+    "pngTooLarge": "Αυτό το PNG είναι πολύ μεγάλο για εξαγωγή. Δοκίμασε μικρότερη επιλογή, χαμηλότερη κλίμακα ή SVG."
   },
   "errorSplash": {
     "headingMain": "Συνέβη κάποιο σφάλμα. Προσπάθησε <button>φόρτωσε ξανά την σελίδα.</button>",
@@ -541,7 +551,9 @@
       "darkMode": "Σκοτεινό θέμα",
       "embedScene": "Ενσωμάτωση σκηνής",
       "scale": "Κλιμάκωση",
-      "padding": "Περιθώριο"
+      "padding": "Περιθώριο",
+      "scaleMatchesDisplay": "Το {{scale}}× ταιριάζει με αυτήν την οθόνη",
+      "fileType": "Τύπος αρχείου"
     },
     "tooltip": {
       "embedScene": "Τα δεδομένα σκηνής θα αποθηκευτούν στο αρχείο PNG/SVG προς εξαγωγή ώστε η σκηνή να είναι δυνατό να αποκατασταθεί από αυτό.\nΘα αυξήσει το μέγεθος του αρχείου προς εξαγωγή."
@@ -549,12 +561,41 @@
     "title": {
       "exportToPng": "Εξαγωγή σε PNG",
       "exportToSvg": "Εξαγωγή σε SVG",
-      "copyPngToClipboard": "Αντιγραφή PNG στο πρόχειρο"
+      "copyPngToClipboard": "Αντιγραφή PNG στο πρόχειρο",
+      "copySvgToClipboard": "Αντιγραφή SVG στο πρόχειρο"
     },
     "button": {
       "exportToPng": "PNG",
       "exportToSvg": "SVG",
-      "copyPngToClipboard": "Αντιγραφή στο πρόχειρο"
+      "copyPngToClipboard": "Αντιγραφή στο πρόχειρο",
+      "download": "Λήψη {{type}}"
+    },
+    "pngExported": "Το PNG εξήχθη",
+    "cancelPng": "Ακύρωση εξαγωγής PNG",
+    "cancelPngSave": "Ακύρωση αποθήκευσης PNG",
+    "finishingPng": "Ολοκλήρωση εξαγωγής PNG",
+    "backgroundExport": "Εκτέλεση στο παρασκήνιο",
+    "stopPng": {
+      "title": "Διακοπή εξαγωγής PNG;",
+      "keep": "Συνέχιση εξαγωγής",
+      "stop": "Διακοπή εξαγωγής"
+    },
+    "savePng": "Αποθήκευση PNG",
+    "largeClipboard": {
+      "title": "Η εικόνα είναι πολύ μεγάλη για το πρόχειρο",
+      "saveHint": "Αντίγραψε μικρότερη εικόνα ή αποθήκευσε PNG για πλήρη ανάλυση.",
+      "copy": "Αντιγραφή σε {{width}} × {{height}}"
+    },
+    "largePng": {
+      "title": "Εξαγωγή πολύ μεγάλου PNG;",
+      "overLimit": "Αυτό το PNG ξεπερνά το όριο μεγέθους",
+      "message": "Η εξαγωγή τόσων pixel μπορεί να πάρει χρόνο. Κάποιες εφαρμογές δυσκολεύονται να ανοίξουν την εικόνα.",
+      "reduce": "Μπορείς να εξαγάγεις το σχέδιο σε 1×. Η συνήθης κλίμακά σου δεν αλλάζει.",
+      "atOne": "Εξαγωγή σε 1× ({{width}} × {{height}})",
+      "proceed": "Εξαγωγή παρόλα αυτά"
+    },
+    "hint": {
+      "embedScene": "Εισήγαγε το αρχείο αργότερα για να επεξεργαστείς το σχέδιο"
     }
   },
   "encrypted": {
@@ -576,7 +617,11 @@
     "version": "Έκδοση",
     "versionCopy": "Κάνε κλικ για αντιγραφή",
     "versionNotAvailable": "Έκδοση μη διαθέσιμη",
-    "width": "Πλάτος"
+    "width": "Πλάτος",
+    "arcSweep": "Άνοιγμα",
+    "arcStart": "Αρχή",
+    "arcShowInDegrees": "{{property}} (κλικ για μοίρες)",
+    "arcShowInPercent": "{{property}} (κλικ για ποσοστό)"
   },
   "toast": {
     "addedToLibrary": "Προστέθηκε στη βιβλιοθήκη",
@@ -591,7 +636,11 @@
     "pasteAsSingleElement": "Χρησιμοποίησε το {{shortcut}} για να επικολλήσεις ως ένα μόνο στοιχείο,\nή να επικολλήσεις σε έναν υπάρχοντα επεξεργαστή κειμένου",
     "unableToEmbed": "Η ενσωμάτωση αυτού του url δεν επιτρέπεται αυτήν τη στιγμή. Θέστε ένα πρόβλημα στο GitHub για να ζητήσετε το url να είναι στη λίστα των επιτρεπόμενων.",
     "unrecognizedLinkFormat": "Ο σύνδεσμος που ενσωματώσατε δεν ταιριάζει με την αναμενόμενη μορφή. Παρακαλώ προσπαθήστε να επικολλήσετε τη συμβολοσειρά 'embed' που παρέχεται από τον ιστότοπο προορισμού",
-    "elementLinkCopied": ""
+    "elementLinkCopied": "",
+    "pastedAsSingleText": "Επικολλήθηκε ως ένα στοιχείο κειμένου.",
+    "splitIntoTextElements": "Διαχωρισμός σε ξεχωριστά στοιχεία κειμένου",
+    "pastedAsTextElements": "Επικολλήθηκε ως ξεχωριστά στοιχεία κειμένου.",
+    "pasteAsSingleText": "Επικόλληση ως ένα στοιχείο κειμένου"
   },
   "colors": {
     "transparent": "Διαφανές",
@@ -747,7 +796,17 @@
     "availableFonts": "Διαθέσιμες γραμματοσειρές",
     "empty": "Δεν βρέθηκαν γραμματοσειρές",
     "topPicksTip": "",
-    "resetTopPicks": ""
+    "resetTopPicks": "",
+    "favoriteFonts": "Αγαπημένες",
+    "loadMore": "Περισσότερες γραμματοσειρές",
+    "loadingMore": "Φόρτωση…",
+    "searchForMore": "Χρησιμοποίησε την αναζήτηση για περισσότερες",
+    "addToFavorites": "Σύρε για αγαπημένο",
+    "removeFromFavorites": "Αφαίρεση αγαπημένου",
+    "searchResults": "Αποτελέσματα αναζήτησης",
+    "moreResults": "+{{count}} ακόμη, συνέχισε να πληκτρολογείς",
+    "didYouMean": "Εννοούσες…",
+    "searching": "Αναζήτηση…"
   },
   "userList": {
     "empty": "Δεν βρέθηκαν χρήστες",

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Canvas - documentation</title>
+<style>
+:root{--bg:#f3f5f7;--surface:#fff;--line:#e1e6eb;--line2:#cfd7de;--text:#17202a;--muted:#5d6b78;--accent:#0f9d6b;--accent2:#2878cc;--ink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f12;--surface:#11161b;--line:#212a32;--line2:#2c3741;--text:#e7edf1;--muted:#8a97a3;--accent:#34d399;--ink:#04140d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,"Segoe UI",Helvetica,Arial,sans-serif}
+header{padding:56px 24px 32px;max-width:980px;margin:auto}h1{margin:0 0 8px;font-size:34px;letter-spacing:-.02em}
+header p{color:var(--muted);max-width:62ch;margin:0}
+nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+nav div{max-width:980px;margin:auto;display:flex;gap:4px;padding:0 24px;overflow:auto}
+nav a{padding:12px 14px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;border-bottom:2px solid transparent}
+nav a:hover{color:var(--text)}nav a.on{color:var(--text);border-color:var(--accent)}
+main{max-width:980px;margin:auto;padding:8px 24px 80px}section{scroll-margin-top:56px;padding:36px 0;border-bottom:1px solid var(--line)}
+h2{margin:0 0 6px;font-size:22px}.lead{color:var(--muted);margin:0 0 20px;max-width:68ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+img.diagram{width:100%;height:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}label{font-weight:600;font-size:13px}
+input[type=range]{accent-color:var(--accent);width:220px}output{font-variant-numeric:tabular-nums;color:var(--muted);min-width:70px}
+.bars{display:grid;gap:12px;margin-top:14px}.bar{height:30px;border-radius:8px;background:var(--line);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:8px;transition:width .35s cubic-bezier(.2,.7,.2,1)}
+.bar span{position:absolute;left:10px;top:4px;mix-blend-mode:normal;text-shadow:0 0 4px var(--surface),0 0 4px var(--surface);font-size:13px;font-weight:600;color:var(--text)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.sw{border:1.5px solid var(--line);border-radius:12px;padding:6px;background:var(--surface);cursor:pointer;font:inherit;color:var(--text);text-align:left;transition:transform .14s,border-color .14s}
+.sw:hover{transform:translateY(-2px)}.sw.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
+.sw b{display:block;height:46px;border-radius:8px;position:relative}.sw b em{position:absolute;inset:10px 22%;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw span{display:block;font-size:12px;font-weight:600;margin:6px 2px 2px}
+.preview{border-radius:14px;padding:18px;border:1px solid var(--line2);transition:background .25s,color .25s}
+.preview .pc{border-radius:12px;padding:14px;margin-top:10px;box-shadow:0 1px 4px rgba(0,0,0,.12);transition:background .25s}
+.pbtn{display:inline-block;padding:6px 14px;border-radius:9px;font-weight:600;font-size:13px;margin-right:8px;transition:background .25s}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.steps button{font:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--text);cursor:pointer}
+.steps button.on{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.flow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.node{flex:1 1 130px;border:1.5px solid var(--line2);border-radius:12px;padding:12px;background:var(--surface);transition:all .25s}
+.node.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.node b{display:block;font-size:13.5px}.node small{color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+footer{max-width:980px;margin:auto;padding:24px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Atlas Canvas</h1><p>A fork of Excalidraw built for very large, image-heavy canvases. This page explains how it works and lets you try the ideas with your own numbers.</p></header>
+<nav><div><a href="#architecture">Architecture</a><a href="#lazy">Lazy loading</a><a href="#autosave">Autosave</a><a href="#themes">Themes</a><a href="#security">Security</a></div></nav>
+<main>
+<section id="architecture"><h2>Architecture</h2><p class="lead">The editor and all panels run in a Chromium renderer. In the desktop app, everything that touches disk, the keychain or the network goes through a small main process.</p>
+<img class="diagram" src="img/architecture.svg" alt="Architecture diagram: renderer, IPC, Electron main process"></section>
+
+<section id="lazy"><h2>Lazy image loading</h2><p class="lead">Canvases of 32 MB or more are scanned once as a stream. Only a byte-range index is kept; an image is read and decoded when it is about to be drawn.</p>
+<img class="diagram" src="img/lazy-loading.svg" alt="Lazy loading pipeline">
+<div class="card" style="margin-top:18px"><b>Memory model</b>
+<div class="row"><label for="n">Images</label><input id="n" type="range" min="100" max="5000" step="50" value="1300"><output id="no"></output></div>
+<div class="row"><label for="m">Average image (MB, decoded)</label><input id="m" type="range" min="1" max="30" step="1" value="8"><output id="mo"></output></div>
+<div class="row"><label for="v">Visible at once</label><input id="v" type="range" min="1" max="100" step="1" value="12"><output id="vo"></output></div>
+<div class="bars"><div class="bar"><i id="b1" style="background:var(--line2)"></i><span id="t1"></span></div><div class="bar"><i id="b2" style="background:var(--accent)"></i><span id="t2"></span></div></div>
+<p class="note">Illustrative model, not a benchmark: it assumes every image is decoded when the file opens (upstream behaviour) versus only the images in view. Real usage also depends on the browser's image cache and the zoom level.</p></div></section>
+
+<section id="autosave"><h2>Autosave and journal</h2><p class="lead">Step through what happens to a change.</p>
+<img class="diagram" src="img/autosave.svg" alt="Autosave flow">
+<div class="steps" id="as"><button class="on" data-k="small">Small canvas</button><button data-k="large">Large canvas</button><button data-k="crash">Crash and reopen</button></div>
+<div class="flow" id="flow"></div></section>
+
+<section id="themes"><h2>Themes</h2><p class="lead">Five colours define a theme. Everything else is derived. Pick a base hue and style to preview.</p>
+<img class="diagram" src="img/themes.svg" alt="Theme pipeline">
+<div class="card" style="margin-top:18px"><div class="row"><label for="h">Hue</label><input id="h" type="range" min="0" max="350" step="10" value="160"><output id="ho"></output>
+<label for="mode" style="margin-left:12px">Mode</label><select id="mode"><option value="light">Light</option><option value="dark">Dark</option></select>
+<label for="sty" style="margin-left:12px">Style</label><select id="sty"><option value="soft">Soft</option><option value="vivid">Vivid</option><option value="mono">Mono</option></select></div>
+<div class="preview" id="pv"><b>Preview</b><div class="pc" id="pc"><span class="pbtn" id="pb1">Primary</span><span class="pbtn" id="pb2">Secondary</span><div style="margin-top:10px;font-size:13px" id="pt"></div></div></div>
+<p class="note">The app ships 233 presets (Atlas, 16 well-known palettes and a generated range) plus a custom editor with a contrast warning and JSON import/export.</p></div></section>
+
+<section id="security"><h2>Security model</h2>
+<table><thead><tr><th>Concern</th><th>Approach</th></tr></thead><tbody>
+<tr><td>Telegram bot token</td><td>Typed inside the app, encrypted with the OS keychain through Electron safeStorage, kept in the main process and never returned to the page.</td></tr>
+<tr><td>File access</td><td>Folder dialog and reads/writes in the main process, limited to folders you added; path traversal and symlink escapes rejected; writes use a temporary file and rename.</td></tr>
+<tr><td>IPC</td><td>Channels check the sender URL before acting.</td></tr>
+<tr><td>Telemetry</td><td>Analytics and error-reporting hosts removed; no account, no cloud.</td></tr>
+<tr><td>Repository</td><td>No secrets committed. Environment files contain only public upstream endpoints.</td></tr></tbody></table></section>
+</main>
+<footer>Built on <a href="https://github.com/excalidraw/excalidraw">Excalidraw</a> (MIT).</footer>
+<script>
+const $=id=>document.getElementById(id);
+function mem(){const n=+$('n').value,m=+$('m').value,v=+$('v').value;$('no').textContent=n;$('mo').textContent=m+' MB';$('vo').textContent=v+' %';
+const all=n*m,vis=Math.max(1,Math.round(n*v/100))*m,mx=Math.max(all,1);
+$('b1').style.width='100%';$('b2').style.width=Math.max(2,vis/mx*100)+'%';
+const f=x=>x>=1024?(x/1024).toFixed(1)+' GB':Math.round(x)+' MB';
+$('t1').textContent='Decode everything: '+f(all);$('t2').textContent='Decode what is visible: '+f(vis)}
+['n','m','v'].forEach(i=>$(i).oninput=mem);mem();
+const FL={small:[['Change','move or edit a shape'],['Debounce','wait for a pause'],['Write file','atomic temp file + rename'],['Saved','status button turns green']],
+large:[['Change','move or edit a shape'],['Debounce','wait for a pause'],['Append journal','small side file, no image bytes'],['Journal state','status button: safe in journal'],['Merge','on idle or Ctrl+S, into the file']],
+crash:[['Reopen canvas','file is read'],['Journal found','newer than the file'],['Ask','restore or discard'],['Restored','elements and new images back']]};
+function flow(k){const el=$('flow');el.innerHTML='';FL[k].forEach((s,i)=>{const d=document.createElement('div');d.className='node';d.innerHTML='<b>'+(i+1)+'. '+s[0]+'</b><small>'+s[1]+'</small>';el.appendChild(d)});
+[...el.children].forEach((c,i)=>setTimeout(()=>c.classList.add('on'),i*420))}
+document.querySelectorAll('#as button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#as button').forEach(x=>x.classList.remove('on'));b.classList.add('on');flow(b.dataset.k)});flow('small');
+function hsl(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+function lum(c){const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function cr(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function theme(){const h=+$('h').value,d=$('mode').value==='dark',st=$('sty').value;$('ho').textContent=h+'°';
+const sat=st==='vivid'?78:st==='mono'?6:42;
+const acc=hsl(h,sat,d?62:38),acc2=hsl((h+40)%360,sat,d?60:46),bg=hsl(h,st==='mono'?4:20,d?8:96),sf=hsl(h,st==='mono'?4:16,d?12:100),tx=hsl(h,12,d?92:12);
+const pv=$('pv');pv.style.background=bg;pv.style.color=tx;$('pc').style.background=sf;
+const ink=cr('#ffffff',acc)>=cr('#000000',acc)?'#ffffff':'#000000';
+$('pb1').style.background=acc;$('pb1').style.color=ink;const ink2=cr('#ffffff',acc2)>=cr('#000000',acc2)?'#ffffff':'#000000';$('pb2').style.background=acc2;$('pb2').style.color=ink2;
+$('pt').textContent='Text on surface contrast '+cr(tx,sf).toFixed(1)+':1  |  accent '+acc}
+['h','mode','sty'].forEach(i=>$(i).oninput=theme);theme();
+const links=[...document.querySelectorAll('nav a')];addEventListener('scroll',()=>{let cur=links[0];links.forEach(a=>{const s=document.querySelector(a.hash);if(s&&s.getBoundingClientRect().top<120)cur=a});links.forEach(a=>a.classList.toggle('on',a===cur))});
+</script>
+</body></html>

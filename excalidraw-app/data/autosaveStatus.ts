@@ -31,3 +31,10 @@ export const useAutosave = () =>
     },
     () => snapshot,
   );
+
+/** plain (non-React) subscription */
+export const subscribeAutosave = (fn: (s: AutosaveState) => void) => {
+  const l = () => fn(state);
+  listeners.add(l);
+  return () => listeners.delete(l);
+};

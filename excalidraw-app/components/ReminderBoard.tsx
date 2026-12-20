@@ -25,8 +25,10 @@ import {
 } from "../data/reminderStore";
 
 import { TelegramSettings } from "./TelegramSettings";
+import { WashLayer } from "./WashLayer";
 
 import logoUrl from "./atlas-logo.png";
+import { dateLocale, getLang, tr, useLang } from "../data/i18n";
 
 import "./ReminderBoard.scss";
 
@@ -39,15 +41,21 @@ const toLocalInput = (ms: number) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 const fmt = (ms: number) =>
-  new Date(ms).toLocaleString("el-GR", { dateStyle: "short", timeStyle: "short" });
+  new Date(ms).toLocaleString(dateLocale(getLang()), { dateStyle: "short", timeStyle: "short" });
 
 const relative = (ms: number) => {
   const diff = ms - Date.now();
   const abs = Math.abs(diff);
   const min = Math.round(abs / 60000);
   const text =
-    min < 1 ? "τώρα" : min < 60 ? `${min} λεπτά` : min < 60 * 24 ? `${Math.round(min / 60)} ώρες` : `${Math.round(min / 1440)} μέρες`;
-  return min < 1 ? text : diff > 0 ? `σε ${text}` : `πριν ${text}`;
+    min < 1
+      ? tr("now")
+      : min < 60
+      ? tr("{n} minutes", { n: min })
+      : min < 60 * 24
+      ? tr("{n} hours", { n: Math.round(min / 60) })
+      : tr("{n} days", { n: Math.round(min / 1440) });
+  return min < 1 ? text : diff > 0 ? tr("in {t}", { t: text }) : tr("{t} ago", { t: text });
 };
 
 const atTime = (daysAhead: number, hour: number) => {
@@ -153,7 +161,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
   const setReminder = () => {
     const at = new Date(when).getTime();
     if (!Number.isFinite(at)) {
-      setNote({ ok: false, text: "Διάλεξε ημερομηνία και ώρα." });
+      setNote({ ok: false, text: tr("Pick a date and time.") });
       return;
     }
     patchSelected({ at, repeat, withImage }, REMINDER_COLOR);
@@ -178,7 +186,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
         backgroundColor: "#fff3bf",
         fillStyle: "solid",
         roundness: { type: 3 },
-        label: { text: "☐ Νέα δουλειά", fontSize: 20 },
+        label: { text: tr("☐ New task"), fontSize: 20 },
       },
     ]);
     const rect = created.find((e) => e.type === "rectangle");
@@ -194,7 +202,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
       return;
     }
     if (!window.atlas) {
-      setNote({ ok: false, text: "Το Telegram δουλεύει μόνο μέσα στην εφαρμογή Mac." });
+      setNote({ ok: false, text: tr("Telegram only works inside the desktop app.") });
       return;
     }
     const all = api.getSceneElements();
@@ -203,10 +211,10 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
       ? all.filter((e) => sel[e.id] || (e.type === "text" && e.containerId && sel[e.containerId]))
       : all;
     if (!chosen.length) {
-      setNote({ ok: false, text: "Ο καμβάς είναι άδειος." });
+      setNote({ ok: false, text: tr("The canvas is empty.") });
       return;
     }
-    setNote({ ok: true, text: "Αποστολή…" });
+    setNote({ ok: true, text: tr("Sending…") });
     try {
       const blob = await exportScene({
         type: "png",
@@ -214,7 +222,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
         config: { maxWidthOrHeight: 2400, padding: 24, canvasBackgroundColor: "#ffffff" },
       });
       await window.atlas.telegram.sendImage(await blob.arrayBuffer(), "");
-      setNote({ ok: true, text: "✓ Στάλθηκε στο Telegram" });
+      setNote({ ok: true, text: tr("✓ Sent to Telegram") });
     } catch (e: any) {
       const text = String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
       setNote({ ok: false, text });
@@ -222,10 +230,10 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
   };
 
   const chips: [string, () => number][] = [
-    ["+15 λεπτά", () => Date.now() + 15 * 60000],
-    ["+1 ώρα", () => Date.now() + 60 * 60000],
-    ["Απόψε 21:00", () => atTime(0, 21)],
-    ["Αύριο 09:00", () => atTime(1, 9)],
+    [tr("+15 minutes"), () => Date.now() + 15 * 60000],
+    [tr("+1 hour"), () => Date.now() + 60 * 60000],
+    [tr("Tonight 21:00"), () => atTime(0, 21)],
+    [tr("Tomorrow 09:00"), () => atTime(1, 9)],
   ];
   const current = selected ? getReminder(selected) : null;
 
@@ -238,16 +246,16 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
             <div className="rb-title">Reminders</div>
             <div className="rb-sub">
               <span className={`rb-mark ${reminders.some((r) => r.at > Date.now() || r.repeat !== "none") ? "ok" : ""}`} />
-              {reminders.length ? `${reminders.length} προγραμματισμένα` : "Κανένα reminder"}
+              {reminders.length ? tr("{n} scheduled", { n: reminders.length }) : tr("No reminders")}
               <span className={`rb-chip ${tg?.configured ? "ok" : window.atlas ? "warn" : ""}`}>
-                {tg?.configured ? `Telegram ${tg.botName}` : window.atlas ? "Telegram: δεν έχει οριστεί" : "μόνο σε Mac app"}
+                {tg?.configured ? `Telegram ${tg.botName}` : window.atlas ? tr("Telegram: not set up") : tr("desktop app only")}
               </span>
             </div>
           </div>
         </div>
         <div className="rb-actions">
           <button type="button" className="rb-btn" onClick={addBox}>
-            <svg className="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg> Κουτάκι
+            <svg className="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg> {tr("Box")}
           </button>
           <button type="button" className="rb-btn" onClick={() => setShowTelegram(true)}>
             <svg className="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.7a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.5c.1-.4.2-.8.2-1.2z" /></svg> Telegram
@@ -255,7 +263,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
           <button type="button" className="rb-btn primary" onClick={sendToTelegram}>
             <svg className="i" viewBox="0 0 24 24"><path d="M7 17L17 7" /><path d="M9 7h8v8" /></svg> Send to Telegram
           </button>
-          <button type="button" className="rb-btn icon" title="Κλείσιμο" onClick={onClose}>
+          <button type="button" className="rb-btn icon" title={tr("Close")} onClick={onClose}>
             <svg className="i" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
           </button>
         </div>
@@ -267,10 +275,10 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
             <>
               <div className="rb-card-title">
                 <span className={`rb-dot ${current ? "on" : ""}`} />
-                <span className="rb-name">{textOf(selected, elements).slice(0, 36) || "Κουτάκι"}</span>
+                <span className="rb-name">{textOf(selected, elements).slice(0, 36) || tr("Box")}</span>
               </div>
               <label className="rb-field">
-                <span>Πότε</span>
+                <span>{tr("When")}</span>
                 <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
               </label>
               <div className="rb-chips">
@@ -281,42 +289,42 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
                 ))}
               </div>
               <label className="rb-field">
-                <span>Επανάληψη</span>
+                <span>{tr("Repeat")}</span>
                 <select value={repeat} onChange={(e) => setRepeat(e.target.value as ReminderRepeat)}>
-                  <option value="none">μία φορά</option>
-                  <option value="daily">κάθε μέρα</option>
-                  <option value="weekly">κάθε εβδομάδα</option>
+                  <option value="none">{tr("once")}</option>
+                  <option value="daily">{tr("every day")}</option>
+                  <option value="weekly">{tr("every week")}</option>
                 </select>
               </label>
               <label className="rb-check">
                 <input type="checkbox" checked={withImage} onChange={(e) => setWithImage(e.target.checked)} />
                 <span>
-                  Στείλε και την <b>εικόνα</b> του κουτιού
-                  <small>ό,τι έχεις ζωγραφίσει μέσα του</small>
+                  {tr("Also send the picture of the box")}
+                  <small>{tr("whatever you drew inside it")}</small>
                 </span>
               </label>
               <div className="rb-row">
                 <button type="button" className="rb-btn primary" onClick={setReminder}>
-                  {current ? "Ενημέρωση" : "Βάλε reminder"}
+                  {current ? tr("Update") : tr("Set reminder")}
                 </button>
                 {current && (
                   <button type="button" className="rb-btn" onClick={() => (patchSelected(null, DEFAULT_COLOR), setNote(null))}>
-                    Αφαίρεση
+                    {tr("Remove")}
                   </button>
                 )}
               </div>
             </>
           ) : (
             <div className="rb-empty">
-              <div className="rb-empty-icon">👆</div>
-              Πάτα ένα κουτάκι (ή φτιάξε ένα με «＋ Κουτάκι») για να του βάλεις ώρα.
+              <div className="rb-empty-icon"><svg className="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3" /><path d="M9 12h6M12 9v6" /></svg></div>
+              {tr("Click a box (or create one with “Box”) to set its time.")}
             </div>
           )}
         </div>
 
         <div className="rb-card">
-          <div className="rb-card-title">Προγραμματισμένα ({reminders.length})</div>
-          {reminders.length === 0 && <div className="rb-hint">Κανένα ακόμα.</div>}
+          <div className="rb-card-title">{tr("Scheduled")} ({reminders.length})</div>
+          {reminders.length === 0 && <div className="rb-hint">{tr("None yet.")}</div>}
           <ul className="rb-list">
             {reminders.map((r) => {
               const past = r.at < Date.now() && r.repeat === "none";
@@ -325,9 +333,9 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
                   <button type="button" className="rb-item" onClick={() => goTo(r.id)}>
                     <span className="rb-text">{r.text}</span>
                     <span className="rb-when">
-                      {fmt(r.at)} · {past ? "στάλθηκε" : relative(r.at)}
-                      {r.repeat !== "none" ? (r.repeat === "daily" ? " · ↻ μέρα" : " · ↻ εβδ.") : ""}
-                      {r.withImage ? " · 🖼" : ""}
+                      {fmt(r.at)} · {past ? tr("sent") : relative(r.at)}
+                      {r.repeat !== "none" ? (r.repeat === "daily" ? ` · ↻ ${tr("day")}` : ` · ↻ ${tr("wk")}`) : ""}
+                      {r.withImage ? ` · ${tr("img")}` : ""}
                     </span>
                   </button>
                 </li>
@@ -348,6 +356,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
 };
 
 const Board = ({ onClose }: { onClose: () => void }) => {
+  useLang();
   const [initial, setInitial] = useState<any | null | undefined>(undefined);
   const saveTimer = useRef<number | undefined>(undefined);
   const latest = useRef<{ e: readonly ExcalidrawElement[]; a: AppState; f: BinaryFiles } | null>(null);
@@ -433,7 +442,7 @@ const Board = ({ onClose }: { onClose: () => void }) => {
     <ExcalidrawAPIProvider>
       <div className="rb-editor">
         <Excalidraw
-          theme={document.documentElement.classList.contains("dark") ? "dark" : "light"}
+          theme={document.documentElement.dataset.theme === "dark" ? "dark" : "light"}
           initialData={initial}
           handleKeyboardGlobally={false}
           autoFocus
@@ -458,6 +467,7 @@ const Board = ({ onClose }: { onClose: () => void }) => {
 
 export const ReminderBoard = ({ onClose }: { onClose: () => void }) => (
   <div className="reminder-board">
+    <WashLayer />
     <Board onClose={onClose} />
   </div>
 );

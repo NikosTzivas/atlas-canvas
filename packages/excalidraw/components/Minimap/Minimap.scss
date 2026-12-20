@@ -1,7 +1,7 @@
 .excalidraw {
   // (the styles panel's region stops above height + gap, see
   // `.exc-regions--minimap` in styles.scss)
-  --minimap-height: 140px;
+  --minimap-height: var(--atlas-minimap-h, 140px);
   --minimap-gap: 12px;
 
   .minimap {
@@ -15,7 +15,7 @@
     bottom: calc(100% + var(--minimap-gap));
     inset-inline-start: 0;
     box-sizing: border-box;
-    width: 200px;
+    width: var(--atlas-minimap-w, 200px);
     height: var(--minimap-height);
     overflow: hidden;
 
@@ -28,6 +28,63 @@
     touch-action: none;
     user-select: none;
 
+    &__tools {
+      z-index: 4;
+      position: absolute;
+      top: 6px;
+      inset-inline-end: 6px;
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 160ms ease, transform 160ms ease;
+      pointer-events: none;
+    }
+    &:hover .minimap__tools,
+    &:focus-within .minimap__tools {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+    &__btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 24px;
+      min-width: 24px;
+      padding: 0 7px;
+      border: 1px solid var(--default-border-color);
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--island-bg-color) 92%, transparent);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      color: var(--text-primary-color);
+      font: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 120ms ease, border-color 140ms ease;
+      svg {
+        width: 13px;
+        height: 13px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      &:hover:not(:disabled) {
+        background: var(--button-hover-bg);
+        border-color: var(--color-primary);
+      }
+      &:active:not(:disabled) {
+        transform: scale(0.93);
+      }
+      &:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+    }
     &__canvas {
       display: block;
       width: 100%;

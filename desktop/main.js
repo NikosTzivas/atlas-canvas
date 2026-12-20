@@ -4,6 +4,7 @@
 const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, protocol, net, session, shell, dialog } = require("electron");
 const telegram = require("./telegram");
 const reminders = require("./reminders");
+const backup = require("./backup");
 const fsbridge = require("./fsbridge");
 const path = require("path");
 const fs = require("fs");
@@ -149,6 +150,11 @@ app.whenReady().then(() => {
     await telegram.sendImage(Buffer.from(buf), typeof caption === "string" ? caption.slice(0, 900) : "");
     return true;
   }));
+  ipcMain.handle("backup:status", guard(() => backup.status()));
+  ipcMain.handle("backup:pick", guard(() => backup.pick()));
+  ipcMain.handle("backup:remove", guard((p) => backup.removeSource(String(p))));
+  ipcMain.handle("backup:config", guard((c) => backup.setConfig(c || {})));
+  ipcMain.handle("backup:run", guard((all) => backup.runNow({ all: all === true })));
   ipcMain.handle("reminders:sync", guard((list) => reminders.sync(list)));
   ipcMain.handle("board:load", guard(() => {
     try {
@@ -167,6 +173,7 @@ app.whenReady().then(() => {
 
   createWindow();
   reminders.start();
+  backup.start({ getWindow: () => mainWindow });
 
   const showWindow = () => {
     if (!mainWindow || mainWindow.isDestroyed()) createWindow();

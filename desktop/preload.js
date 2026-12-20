@@ -23,6 +23,13 @@ contextBridge.exposeInMainWorld("atlas", {
     writeEnd: (wid) => call("fs:writeEnd", wid),
     writeAbort: (wid) => call("fs:writeAbort", wid),
   },
+  backup: {
+    status: () => call("backup:status"),
+    pick: () => call("backup:pick"),
+    remove: (p) => call("backup:remove", p),
+    config: (c) => call("backup:config", c),
+    run: (all) => call("backup:run", all === true),
+  },
   reminders: { sync: (list) => call("reminders:sync", list) },
   board: { load: () => call("board:load"), save: (json) => call("board:save", json) },
 });

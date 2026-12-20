@@ -37,20 +37,20 @@ function status() {
   };
 }
 
-async function call(method, { json, form } = {}) {
+async function call(method, { json, form, timeoutMs } = {}) {
   const token = tokenOf(read());
   if (!token) throw new Error("Δεν έχει οριστεί token του bot.");
-  return callWith(token, method, { json, form });
+  return callWith(token, method, { json, form, timeoutMs });
 }
 
-async function callWith(token, method, { json, form } = {}) {
+async function callWith(token, method, { json, form, timeoutMs = 30000 } = {}) {
   let res;
   try {
     res = await fetch(`${API}/bot${token}/${method}`, {
       method: "POST",
       headers: json ? { "content-type": "application/json" } : undefined,
       body: json ? JSON.stringify(json) : form,
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
     throw new Error("Δεν έγινε σύνδεση με το Telegram (" + String(e.message).split(token).join("***") + ")");
@@ -120,4 +120,13 @@ async function sendImage(buffer, caption) {
   }
 }
 
-module.exports = { status, saveConfig, detectChat, sendMessage, sendImage };
+// Bot API limit for uploads is 50 MB; callers must stay below that.
+async function sendDocument(buffer, filename, caption) {
+  const form = new FormData();
+  form.append("chat_id", needChat());
+  if (caption) form.append("caption", caption.slice(0, 900));
+  form.append("document", new Blob([buffer]), filename);
+  return call("sendDocument", { form, timeoutMs: 15 * 60 * 1000 });
+}
+
+module.exports = { status, saveConfig, detectChat, sendMessage, sendImage, sendDocument };

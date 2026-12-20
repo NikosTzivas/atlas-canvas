@@ -1,6 +1,6 @@
 # Atlas Canvas – desktop app (macOS)
 
-Electron shell around the web app. The web build is served from the private `atlas://app` origin; folder access is handled in the main process (`fsbridge.js`), Telegram and reminders in `telegram.js` / `reminders.js`.
+Electron shell around the web app. The web build is served from the private `atlas://app` origin; folder access is handled in the main process (`fsbridge.js`), Telegram, reminders and backups in `telegram.js` / `reminders.js` / `backup.js`.
 
 ## Run from source
 

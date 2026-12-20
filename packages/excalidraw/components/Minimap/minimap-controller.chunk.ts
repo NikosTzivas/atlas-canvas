@@ -192,7 +192,12 @@ export class MinimapController {
         this.syncViewport,
       ),
       // the colors are theme-dependent
-      app.onStateChange("theme", this.syncConfig),
+      app.onStateChange("theme", () => {
+        this.syncConfig();
+        // shape colours are adapted to the theme when encoded
+        this.isElementsDirty = true;
+        this.scheduleEncoding();
+      }),
     );
 
     if (typeof app.ownerWindow.ResizeObserver !== "undefined") {
@@ -394,6 +399,24 @@ export class MinimapController {
       }
     };
 
+    const dark = this.app.state.theme === "dark";
+    /** 0xRRGGBB, or -1 where the colour would vanish against the minimap or is none */
+    const pack = (color: string): number => {
+      const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color || "");
+      if (!m) {
+        return -1;
+      }
+      let hex = m[1];
+      if (hex.length === 3) {
+        hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+      }
+      const n = parseInt(hex, 16);
+      const lum =
+        (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) /
+        255;
+      return (dark ? lum < 0.25 : lum > 0.9) ? -1 : n;
+    };
+
     for (const element of elements) {
       if (
         element.type === "line" ||
@@ -402,12 +425,13 @@ export class MinimapController {
       ) {
         const { points } = element;
         const count = Math.min(points.length, MAX_PATH_POINTS);
-        reserve(5 + count * 2);
+        reserve(6 + count * 2);
         records[length++] = MinimapRecord.PATH;
         records[length++] = element.x;
         records[length++] = element.y;
         records[length++] = element.angle;
         records[length++] = count;
+        records[length++] = pack(element.strokeColor);
         const step = count > 1 ? (points.length - 1) / (count - 1) : 0;
         for (let index = 0; index < count; index++) {
           const point = points[Math.round(index * step)];
@@ -418,16 +442,24 @@ export class MinimapController {
         // labels are covered by their containers
         !(element.type === "text" && element.containerId)
       ) {
-        reserve(6);
+        reserve(8);
         records[length++] =
           element.type === "frame" || element.type === "magicframe"
             ? MinimapRecord.FRAME
+            : element.type === "rectangle"
+            ? MinimapRecord.RECT
+            : element.type === "ellipse"
+            ? MinimapRecord.ELLIPSE
+            : element.type === "diamond"
+            ? MinimapRecord.DIAMOND
             : MinimapRecord.BOX;
         records[length++] = element.x;
         records[length++] = element.y;
         records[length++] = element.width;
         records[length++] = element.height;
         records[length++] = element.angle;
+        records[length++] = element.type === "image" ? -1 : pack(element.strokeColor);
+        records[length++] = pack(element.backgroundColor);
       }
     }
 

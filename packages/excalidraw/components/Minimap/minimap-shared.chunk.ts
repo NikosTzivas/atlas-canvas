@@ -17,9 +17,12 @@
  * transform, drawing) happens off the main thread. Each record starts with
  * its kind:
  *
- * - `BOX` & `FRAME`: `kind, x, y, width, height, angle`
- * - `PATH`: `kind, x, y, angle, pointsCount, ...[pointX, pointY]` (points
- *   are relative to `x`/`y`, same as on linear elements)
+ * - `BOX`, `FRAME`, `RECT`, `ELLIPSE` & `DIAMOND`:
+ *   `kind, x, y, width, height, angle, stroke, background`
+ * - `PATH`: `kind, x, y, angle, pointsCount, stroke, ...[pointX, pointY]`
+ *   (points are relative to `x`/`y`, same as on linear elements)
+ *
+ * `stroke` and `background` are 0xRRGGBB numbers, or -1 for "default/none".
  */
 export const MinimapRecord = {
   /** drawn as a filled block */
@@ -28,10 +31,14 @@ export const MinimapRecord = {
   FRAME: 1,
   /** drawn as a polyline */
   PATH: 2,
+  /** drawn as the real shape, with its own colours */
+  RECT: 3,
+  ELLIPSE: 4,
+  DIAMOND: 5,
 } as const;
 
-export const MINIMAP_BOX_RECORD_SIZE = 6;
-export const MINIMAP_PATH_RECORD_HEADER_SIZE = 5;
+export const MINIMAP_BOX_RECORD_SIZE = 8;
+export const MINIMAP_PATH_RECORD_HEADER_SIZE = 6;
 
 /** scene → minimap (CSS pixels): `minimap = scene * scale + translate` */
 export type MinimapTransform = {
@@ -363,6 +370,19 @@ class MinimapRenderer {
     };
     resetTransform();
 
+    const cssCache = new Map<number, string>();
+    const css = (n: number) => {
+      if (n < 0) {
+        return colors.element;
+      }
+      let c = cssCache.get(n);
+      if (!c) {
+        c = `#${n.toString(16).padStart(6, "0")}`;
+        cssCache.set(n, c);
+      }
+      return c;
+    };
+
     let i = 0;
     while (i < records.length) {
       const kind = records[i];
@@ -382,6 +402,7 @@ class MinimapRenderer {
             ((y1 + y2) / 2) * scale + translateY,
           );
         }
+        context.strokeStyle = css(records[i + 5]);
         context.beginPath();
         for (let p = 0; p < count; p++) {
           const x = originX + records[points + p * 2] * scale;
@@ -414,10 +435,49 @@ class MinimapRenderer {
       if (angle) {
         rotate(angle, cx, cy);
       }
+      const stroke = records[i + 6];
+      const background = records[i + 7];
       if (kind === MinimapRecord.FRAME) {
+        context.strokeStyle = colors.element;
         context.strokeRect(cx - width / 2, cy - height / 2, width, height);
+      } else if (
+        kind === MinimapRecord.RECT ||
+        kind === MinimapRecord.ELLIPSE ||
+        kind === MinimapRecord.DIAMOND
+      ) {
+        const left = cx - width / 2;
+        const top = cy - height / 2;
+        context.beginPath();
+        if (kind === MinimapRecord.ELLIPSE) {
+          context.ellipse(cx, cy, width / 2, height / 2, 0, 0, Math.PI * 2);
+        } else if (kind === MinimapRecord.DIAMOND) {
+          context.moveTo(cx, top);
+          context.lineTo(left + width, cy);
+          context.lineTo(cx, top + height);
+          context.lineTo(left, cy);
+          context.closePath();
+        } else {
+          context.rect(left, top, width, height);
+        }
+        if (background >= 0) {
+          context.globalAlpha = 0.85;
+          context.fillStyle = css(background);
+          context.fill();
+          context.globalAlpha = 1;
+        }
+        context.strokeStyle = css(stroke);
+        context.stroke();
       } else {
+        // text, images and everything else: a block
+        const tinted = stroke >= 0;
+        context.fillStyle = css(stroke);
+        if (tinted) {
+          context.globalAlpha = 0.55;
+        }
         context.fillRect(cx - width / 2, cy - height / 2, width, height);
+        if (tinted) {
+          context.globalAlpha = 1;
+        }
       }
       if (angle) {
         resetTransform();

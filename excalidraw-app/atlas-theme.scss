@@ -230,7 +230,7 @@ html[data-layout-edit="on"] .exc-region-center-left .exc-region-item--vertical >
 .atlas-handle {
   display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0.55;
   cursor: grab; touch-action: none; transition: opacity 140ms ease, color 140ms ease, background-color 140ms ease;
-  &:hover { opacity: 1; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  &:hover { opacity: 1; color: var(--accent); }
 }
 .App-toolbar:has(> .atlas-handle--v) { padding-left: 20px; }
 .atlas-handle--v {
@@ -238,9 +238,11 @@ html[data-layout-edit="on"] .exc-region-center-left .exc-region-item--vertical >
   &::after { content: ""; position: absolute; right: 0; top: 10px; bottom: 10px; width: 1px; background: var(--line-2); }
 }
 .atlas-handle--h {
-  position: sticky; top: 0; z-index: 3; height: 18px; margin: -8px -8px 4px; border-radius: 12px 12px 0 0;
+  position: sticky; top: -12px; z-index: 3; height: 24px; margin: -12px -12px 6px; border-radius: 12px 12px 0 0;
   background: var(--island-bg-color, var(--surface));
+  &:hover { background: color-mix(in srgb, var(--accent) 8%, var(--island-bg-color, var(--surface))); }
 }
+.App-menu__left { padding-bottom: 14px !important; }
 html.atlas-dragging, html.atlas-dragging * { cursor: grabbing !important; user-select: none !important; }
 .atlas-layout-banner {
   position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 260;

@@ -18,6 +18,13 @@ interface AtlasBridge {
     test(): Promise<boolean>;
     sendImage(buffer: ArrayBuffer, caption?: string): Promise<boolean>;
   };
+  backup: {
+    status(): Promise<BackupStatus>;
+    pick(): Promise<BackupStatus>;
+    remove(path: string): Promise<BackupStatus>;
+    config(cfg: { enabled?: boolean; intervalMin?: number }): Promise<BackupStatus>;
+    run(all?: boolean): Promise<BackupStatus>;
+  };
   fs: {
     roots(): Promise<{ id: string; name: string; path: string }[]>;
     pick(): Promise<{ id: string; name: string; path: string } | null>;
@@ -37,6 +44,18 @@ interface AtlasBridge {
   };
   reminders: { sync(list: ReminderItem[]): Promise<number> };
   board: { load(): Promise<string | null>; save(json: string): Promise<boolean> };
+}
+
+interface BackupStatus {
+  enabled: boolean;
+  intervalMin: number;
+  intervals: number[];
+  sources: { path: string; kind: "file" | "folder"; exists: boolean; files: number; size: number }[];
+  lastRun: number;
+  lastResult: null | { at: number; sent: number; parts: number; unchanged: number; errors: string[]; bytes: number };
+  running: null | { file: string; done: number; total: number };
+  telegramReady: boolean;
+  nextRun: number;
 }
 
 type ReminderRepeat = "none" | "daily" | "weekly";

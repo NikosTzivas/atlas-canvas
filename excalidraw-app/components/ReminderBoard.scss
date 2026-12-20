@@ -26,7 +26,7 @@
 
   .rb-editor {
     position: absolute;
-    inset: 64px 0 0 0;
+    inset: 64px 340px 0 0;
   }
   // the main app's sidebar toggle means nothing inside the board
   .sidebar-trigger,
@@ -154,15 +154,19 @@
   /* ---- side panel ---- */
   .rb-panel {
     position: absolute;
-    top: 76px;
-    right: 14px;
-    width: 304px;
-    max-height: calc(100% - 92px);
+    top: 64px;
+    right: 0;
+    bottom: 0;
+    width: 340px;
+    box-sizing: border-box;
+    padding: 16px;
     overflow-y: auto;
     z-index: 3;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    background: var(--surface-2);
+    border-left: 1px solid var(--line);
   }
   .rb-card {
     background: var(--surface);
@@ -172,7 +176,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    box-shadow: 0 6px 22px rgba(20, 30, 40, 0.08);
+    box-shadow: 0 1px 2px rgba(20, 30, 40, 0.05);
   }
   .rb-card-title {
     display: flex;
@@ -246,7 +250,7 @@
     font-weight: 400;
     text-align: left;
   }
-  .rb-text { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 12.5px; }
+  .rb-text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 12.5px; }
   .rb-when { color: var(--muted); font-size: 11.5px; }
   .rb-toast {
     padding: 10px 14px;

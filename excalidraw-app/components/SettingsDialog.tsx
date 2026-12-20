@@ -43,13 +43,13 @@ const COLOR_FIELDS: { key: keyof ThemeBase; label: () => string }[] = [
   { key: "text", label: () => tr("Text") },
 ];
 
-const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) => (
+export const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) => (
   <button type="button" role="switch" aria-checked={on} aria-label={label} className={clsx("as-switch", on && "is-on")} onClick={() => onChange(!on)}>
     <span />
   </button>
 );
 
-const Row = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
+export const Row = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
   <div className="as-row">
     <div className="as-row__text">
       <div className="as-row__title">{title}</div>

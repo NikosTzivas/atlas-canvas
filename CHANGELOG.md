@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Backups: pick files and folders and an interval; changed canvases are sent to Telegram automatically, large files in parts.
+- Reminders board uses a two-column layout (canvas left, panel right) that stays centred.
 - Save prompt for canvases that were never saved: name, folder and save after every 5 edits.
 - Confirmation when closing with unsaved work.
 - Drag handles built into the drawing toolbar and the properties panel.

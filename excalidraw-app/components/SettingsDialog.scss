@@ -109,6 +109,8 @@ html[data-wash="on"] .atlas-settings__panel { background: color-mix(in srgb, var
   &:hover { background: var(--hover); border-color: var(--line-3); }
   &:active { transform: scale(0.96); }
   &--ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  &.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); &:hover:not(:disabled) { filter: brightness(1.06); } }
+  &:disabled { opacity: 0.45; cursor: default; }
 }
 .as-seg {
   display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;

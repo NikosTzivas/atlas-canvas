@@ -106,6 +106,7 @@ import { ReminderBoard } from "./components/ReminderBoard";
 import { LayoutBanner } from "./components/LayoutBanner";
 import { AutosaveReminder } from "./components/AutosaveReminder";
 import { SettingsDialog, SettingsButtonIcon } from "./components/SettingsDialog";
+import { BackupDialog, BackupButtonIcon } from "./components/BackupDialog";
 import { isSceneDirty } from "@excalidraw/excalidraw/data/json";
 import { applySettings, getSettings, setEffectiveDark, useSettings } from "./data/settings";
 import { excalidrawLangCode, resolveLang, tr, useLang } from "./data/i18n";
@@ -386,6 +387,7 @@ const ExcalidrawWrapper = () => {
   const excalidrawAPI = useExcalidrawAPI();
   const [reminderOpen, setReminderOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const atlasSettings = useSettings();
   useLang();
 
@@ -1050,6 +1052,15 @@ const ExcalidrawWrapper = () => {
                 <button
                   type="button"
                   className="reminder-btn atlas-gear"
+                  title={tr("Backups")}
+                  aria-label={tr("Backups")}
+                  onClick={() => setBackupOpen(true)}
+                >
+                  <BackupButtonIcon />
+                </button>
+                <button
+                  type="button"
+                  className="reminder-btn atlas-gear"
                   title={tr("Settings")}
                   aria-label={tr("Settings")}
                   onClick={() => setSettingsOpen(true)}
@@ -1306,6 +1317,7 @@ const ExcalidrawWrapper = () => {
         )}
       </Excalidraw>
       {reminderOpen && <ReminderBoard onClose={() => setReminderOpen(false)} />}
+      {backupOpen && <BackupDialog onClose={() => setBackupOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog
           onClose={() => setSettingsOpen(false)}

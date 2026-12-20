@@ -26,6 +26,7 @@ Upstream Excalidraw reads every embedded image into memory when a file is opened
 | Projects | Add several folders; every `.excalidraw` file is listed automatically with filter, size and modification time. |
 | Autosave | Every change is saved to the open file. A canvas that was never saved shows a prompt (name, folder, save) after every 5 edits. The switch next to the status button turns autosave off; the reminder then repeats. Large canvases append to a journal side file and merge into the real file when idle. |
 | Undo and redo | Unlimited history. `Ctrl/Cmd+Z`, `Ctrl/Cmd+Y`. |
+| Backups | A Backups button on the main canvas: choose files and folders, set how often (15 minutes to weekly), and changed `.excalidraw` files are sent to Telegram. Files above 45 MB are compressed and split into parts that rejoin with `cat name.gz.part* \| gunzip > name`. |
 | Reminders | A second board where each box can carry a time and repeat rule. Notifications go to Telegram, optionally with a picture of the box. |
 | Layout | The drawing toolbar and the properties panel have a built-in drag handle and can be placed anywhere. Positions are remembered; "Edit layout" in Settings outlines what can move. |
 | Minimap | Three sizes, plus export of the whole canvas to PNG from the minimap toolbar. |
@@ -87,6 +88,7 @@ The production build is written to `excalidraw-app/build`. The macOS app is desc
 
 | Concern | Approach |
 | --- | --- |
+| Backup sources | Chosen only through the native file dialog in the main process; the page cannot name a path. Only `.excalidraw` files are read. |
 | Telegram bot token | Entered inside the app only. Encrypted with Electron `safeStorage` (macOS Keychain) in the main process; never sent back to the page. |
 | File access | The main process shows the folder dialog and performs all reads and writes, limited to folders you added. Path traversal and symlink escapes are rejected. Writes use a temporary file and rename. |
 | IPC | Handlers verify the sender URL. |

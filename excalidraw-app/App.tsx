@@ -110,6 +110,7 @@ import { BackupDialog, BackupButtonIcon } from "./components/BackupDialog";
 import { isSceneDirty } from "@excalidraw/excalidraw/data/json";
 import { applySettings, getSettings, setEffectiveDark, useSettings } from "./data/settings";
 import { excalidrawLangCode, resolveLang, tr, useLang } from "./data/i18n";
+import { noteScene, startOcr } from "./data/ocr";
 import { AppMainMenu } from "./components/AppMainMenu";
 import { AppWelcomeScreen } from "./components/AppWelcomeScreen";
 import {
@@ -397,6 +398,9 @@ const ExcalidrawWrapper = () => {
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
 
   const [langCode, setLangCode] = useAppLangCode();
+  useEffect(() => {
+    startOcr();
+  }, []);
   useEffect(() => {
     setEffectiveDark(editorTheme === "dark");
   }, [editorTheme]);
@@ -766,6 +770,7 @@ const ExcalidrawWrapper = () => {
     if (collabAPI?.isCollaborating()) {
       collabAPI.syncElements(elements);
     }
+    noteScene(elements as any, () => files as any);
 
     // this check is redundant, but since this is a hot path, it's best
     // not to evaludate the nested expression every time

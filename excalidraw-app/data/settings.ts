@@ -59,6 +59,8 @@ export interface Settings {
   minimapSize: MinimapSize;
   /** write changes to the file automatically */
   autosave: boolean;
+  /** read the text inside images so search can find it */
+  ocr: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -72,6 +74,7 @@ const DEFAULTS: Settings = {
   density: "comfortable",
   minimapSize: "l",
   autosave: true,
+  ocr: true,
 };
 
 const KEY = "atlas-settings-v1";
@@ -112,6 +115,7 @@ const readStored = (): Settings => {
       density: raw.density === "compact" ? "compact" : "comfortable",
       minimapSize: ["m", "l", "xl"].includes(raw.minimapSize) ? raw.minimapSize : base.minimapSize,
       autosave: raw.autosave !== false,
+      ocr: raw.ocr !== false,
     };
   } catch {
     return structuredClone(DEFAULTS);

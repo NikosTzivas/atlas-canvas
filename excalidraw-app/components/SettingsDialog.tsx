@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { contrast, isHex } from "../data/colors";
 import { tr, useLang } from "../data/i18n";
+import { useOcrStatus } from "../data/ocr";
 import {
   WASH_PALETTES,
   baseFor,
@@ -42,6 +43,14 @@ const COLOR_FIELDS: { key: keyof ThemeBase; label: () => string }[] = [
   { key: "surface", label: () => tr("Surface") },
   { key: "text", label: () => tr("Text") },
 ];
+
+const ocrHint = (o: { enabled: boolean; total: number; done: number; error: string | null }, t: (s: string) => string) => {
+  if (o.error) {
+    return `${t("The reader could not start")}: ${o.error}`;
+  }
+  const base = t("Reads text in the background so search finds it in screenshots and photos. Runs on this computer only.");
+  return o.enabled && o.total ? `${base} ${o.done} / ${o.total}` : base;
+};
 
 export const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) => (
   <button type="button" role="switch" aria-checked={on} aria-label={label} className={clsx("as-switch", on && "is-on")} onClick={() => onChange(!on)}>
@@ -316,12 +325,17 @@ const LanguageTab = () => {
 
 const CanvasTab = ({ onClose }: { onClose: () => void }) => {
   const s = useSettings();
+  const ocr = useOcrStatus();
   const editing = useLayoutEditing();
   return (
     <div className="as-tab">
       <div className="as-section__head as-head2"><h3>{tr("Files")}</h3></div>
       <Row title={tr("Autosave")} hint={tr("When off, you are reminded when a canvas opens and after every 5 edits")}>
         <Switch on={s.autosave} label={tr("Autosave")} onChange={(v) => updateSettings({ autosave: v })} />
+      </Row>
+      <div className="as-section__head as-head2"><h3>{tr("Search")}</h3></div>
+      <Row title={tr("Find text inside images")} hint={ocrHint(ocr, tr)}>
+        <Switch on={s.ocr} label={tr("Find text inside images")} onChange={(v) => updateSettings({ ocr: v })} />
       </Row>
       <div className="as-section__head as-head2"><h3>{tr("Interface layout")}</h3></div>
       <Row title={tr("Move toolbars and panels")} hint={tr("Drag the dotted handle on the drawing toolbar (left end) or on the properties panel (top edge).")}>

@@ -264,6 +264,7 @@ export default defineConfig(({ mode }) => {
           // don't precache fonts, locales and separate chunks
           globIgnores: [
             "404.html",
+            "ocr/**",
             "fonts.css",
             "**/locales/**",
             "service-worker.js",

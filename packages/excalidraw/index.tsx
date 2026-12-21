@@ -602,6 +602,12 @@ export { elementsOverlappingBBox } from "@excalidraw/element";
 
 export { DiagramToCodePlugin } from "./components/DiagramToCodePlugin/DiagramToCodePlugin";
 export { getDataURL } from "./data/blob";
+export { registerImageTextProvider } from "./data/imageTextIndex";
+export type {
+  ImageTextHit,
+  ImageTextProvider,
+  ImageTextStatus,
+} from "./data/imageTextIndex";
 export { isElementLink } from "@excalidraw/element";
 
 export { Fonts } from "./fonts/Fonts";

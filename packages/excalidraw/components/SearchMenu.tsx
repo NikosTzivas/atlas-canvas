@@ -35,6 +35,10 @@ import type {
   ExcalidrawTextElement,
 } from "@excalidraw/element/types";
 
+import {
+  getImageTextProvider,
+  subscribeImageTextProvider,
+} from "../data/imageTextIndex";
 import { atom, useAtom } from "../editor-jotai";
 
 import { useStable } from "../hooks/useStable";
@@ -90,6 +94,7 @@ export const SearchMenu = () => {
   const searchQuery = inputValue.trim() as SearchQuery;
 
   const [isSearching, setIsSearching] = useState(false);
+  const [imageHitCount, setImageHitCount] = useState(0);
 
   const [searchMatches, setSearchMatches] = useState<SearchMatches>({
     nonce: null,
@@ -415,6 +420,7 @@ export const SearchMenu = () => {
         )}
 
         {searchMatches.items.length === 0 &&
+          imageHitCount === 0 &&
           searchQuery &&
           searchedQueryRef.current && (
             <div style={{ margin: "1rem auto" }}>{t("search.noMatch")}</div>
@@ -427,6 +433,101 @@ export const SearchMenu = () => {
         focusIndex={focusIndex}
         searchQuery={searchQuery}
       />
+      <ImageTextResults searchQuery={searchQuery} onCount={setImageHitCount} />
+    </div>
+  );
+};
+
+/** Matches found by reading the text inside images (only when the host app provides an index). */
+const ImageTextResults = (props: {
+  searchQuery: string;
+  onCount: (count: number) => void;
+}) => {
+  const app = useApp();
+  const setAppState = useExcalidrawSetAppState();
+  const [tick, setTick] = useState(0);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  useEffect(() => subscribeImageTextProvider(() => setTick((n) => n + 1)), []);
+  const provider = getImageTextProvider();
+  useEffect(() => provider?.subscribe(() => setTick((n) => n + 1)), [provider]);
+
+  const sceneNonce = app.scene.getSceneNonce();
+  const hits = useMemo(() => {
+    if (!provider || !props.searchQuery) {
+      return [];
+    }
+    const images = app.scene
+      .getNonDeletedElements()
+      .filter((el) => el.type === "image" && (el as any).fileId)
+      .map((el) => ({ id: el.id, fileId: String((el as any).fileId) }));
+    return provider.search(props.searchQuery, images);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider, props.searchQuery, tick, sceneNonce, app]);
+
+  useEffect(() => {
+    props.onCount(hits.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hits.length]);
+
+  if (!provider) {
+    return null;
+  }
+  const status = provider.getStatus();
+  const labels = provider.labels();
+  if (!status.enabled && !hits.length) {
+    return null;
+  }
+
+  const open = (elementId: string) => {
+    const el = app.scene.getNonDeletedElementsMap().get(elementId as any);
+    if (!el) {
+      return;
+    }
+    setActiveId(elementId);
+    setAppState({ selectedElementIds: { [elementId]: true } } as any);
+    app.viewport.setViewport({
+      target: getCommonBounds([el]),
+      fit: "contain",
+      animation: { duration: 300 },
+      offsets: { ui: true },
+    });
+  };
+
+  return (
+    <div className="layer-ui__search-result-container layer-ui__search-images">
+      <div className="layer-ui__search-result-title">
+        <div className="title-icon">{TextIcon}</div>
+        <div>
+          {labels.title}
+          {hits.length ? ` (${hits.length})` : ""}
+        </div>
+      </div>
+      {hits.slice(0, 200).map((hit) => {
+        const q = props.searchQuery.length;
+        return (
+          <div
+            key={hit.elementId}
+            tabIndex={-1}
+            className={clsx("layer-ui__result-item", {
+              active: activeId === hit.elementId,
+            })}
+            onClick={() => open(hit.elementId)}
+          >
+            <div className="preview-text">
+              {hit.matchStart > 0 ? "…" : ""}
+              {hit.snippet.slice(0, hit.matchStart)}
+              <b>{hit.snippet.slice(hit.matchStart, hit.matchStart + q)}</b>
+              {hit.snippet.slice(hit.matchStart + q)}
+            </div>
+          </div>
+        );
+      })}
+      {status.enabled && status.total > status.done && (
+        <div className="layer-ui__search-progress">
+          {status.running ? labels.progress : labels.paused}
+        </div>
+      )}
     </div>
   );
 };

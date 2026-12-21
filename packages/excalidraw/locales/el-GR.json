@@ -118,6 +118,7 @@
     "minimap": "",
     "zoom": "",
     "addToLibrary": "Προσθήκη στη βιβλιοθήκη",
+    "moveToPlanet": "Μεταφορά σε πλανήτη",
     "removeFromLibrary": "Αφαίρεση από τη βιβλιοθήκη",
     "libraryLoadingMessage": "Φόρτωση βιβλιοθήκης…",
     "libraries": "Άλλες βιβλιοθήκες",

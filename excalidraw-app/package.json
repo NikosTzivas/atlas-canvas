@@ -48,6 +48,7 @@
     "react-dom": "19.0.0",
     "socket.io-client": "4.7.2",
     "tesseract.js": "5.1.1",
+    "three": "0.187.0",
     "uqr": "0.1.2",
     "vite-plugin-html": "3.2.2"
   },
@@ -63,6 +64,7 @@
     "build:preview": "pnpm build && vite preview --port 5000"
   },
   "devDependencies": {
+    "@types/three": "0.187.0",
     "cross-env": "7.0.3",
     "vite": "5.4.21",
     "vite-plugin-sitemap": "0.7.1",

@@ -108,6 +108,7 @@ export type ActionName =
   | "ungroup"
   | "goToCollaborator"
   | "addToLibrary"
+  | "moveToPlanet"
   | "changeRoundness"
   | "alignTop"
   | "alignBottom"

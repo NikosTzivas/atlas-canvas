@@ -48,6 +48,7 @@ import {
   distributeVertically,
 } from "../actions";
 import { actionWrapTextInContainer } from "../actions/actionBoundText";
+import { actionMoveToPlanet } from "../actions/actionMoveToPlanet";
 import { actionPaste } from "../actions/actionClipboard";
 import { actionCopyElementLink } from "../actions/actionElementLink";
 import { actionUnlockAllElements } from "../actions/actionElementLock";
@@ -301,6 +302,7 @@ export class AppContextMenu {
       actionUngroup,
       CONTEXT_MENU_SEPARATOR,
       actionAddToLibrary,
+      actionMoveToPlanet,
       CONTEXT_MENU_SEPARATOR,
       {
         name: "arrange",

@@ -8,7 +8,9 @@ import {
   useEditorInterface,
   ExcalidrawAPIProvider,
   useExcalidrawAPI,
+  MOVE_TO_PLANET_EVENT,
 } from "@excalidraw/excalidraw";
+import type { MoveToPlanetDetail } from "@excalidraw/excalidraw";
 import { trackEvent } from "@excalidraw/excalidraw/analytics";
 import { getDefaultAppState } from "@excalidraw/excalidraw/appState";
 import { CommandPalette } from "@excalidraw/excalidraw/components/CommandPalette/CommandPalette";
@@ -107,6 +109,11 @@ import { LayoutBanner } from "./components/LayoutBanner";
 import { AutosaveReminder } from "./components/AutosaveReminder";
 import { SettingsDialog, SettingsButtonIcon } from "./components/SettingsDialog";
 import { BackupDialog, BackupButtonIcon } from "./components/BackupDialog";
+import { GalaxyButtonIcon } from "./components/Galaxy/GalaxyButtonIcon";
+import { GalaxyView } from "./components/Galaxy/GalaxyView";
+import { MovePlanetDialog } from "./components/Galaxy/MovePlanetDialog";
+
+import type { GalaxyLanding } from "./components/Galaxy/GalaxyView";
 import { isSceneDirty } from "@excalidraw/excalidraw/data/json";
 import { applySettings, getSettings, setEffectiveDark, useSettings } from "./data/settings";
 import { excalidrawLangCode, resolveLang, tr, useLang } from "./data/i18n";
@@ -389,6 +396,13 @@ const ExcalidrawWrapper = () => {
   const [reminderOpen, setReminderOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [galaxy, setGalaxy] = useState<{ landing: GalaxyLanding } | null>(null);
+  const [moveDetail, setMoveDetail] = useState<MoveToPlanetDetail | null>(null);
+  useEffect(() => {
+    const onMove = (e: Event) => setMoveDetail((e as CustomEvent<MoveToPlanetDetail>).detail);
+    window.addEventListener(MOVE_TO_PLANET_EVENT, onMove);
+    return () => window.removeEventListener(MOVE_TO_PLANET_EVENT, onMove);
+  }, []);
   const atlasSettings = useSettings();
   useLang();
 
@@ -1057,6 +1071,15 @@ const ExcalidrawWrapper = () => {
                 <button
                   type="button"
                   className="reminder-btn atlas-gear"
+                  title={tr("Galaxy")}
+                  aria-label={tr("Galaxy")}
+                  onClick={() => setGalaxy({ landing: null })}
+                >
+                  <GalaxyButtonIcon />
+                </button>
+                <button
+                  type="button"
+                  className="reminder-btn atlas-gear"
                   title={tr("Backups")}
                   aria-label={tr("Backups")}
                   onClick={() => setBackupOpen(true)}
@@ -1323,6 +1346,17 @@ const ExcalidrawWrapper = () => {
       </Excalidraw>
       {reminderOpen && <ReminderBoard onClose={() => setReminderOpen(false)} />}
       {backupOpen && <BackupDialog onClose={() => setBackupOpen(false)} />}
+      {moveDetail && (
+        <MovePlanetDialog
+          detail={moveDetail}
+          onCancel={() => setMoveDetail(null)}
+          onDone={(landing) => {
+            setMoveDetail(null);
+            setGalaxy({ landing });
+          }}
+        />
+      )}
+      {galaxy && <GalaxyView landing={galaxy.landing} onClose={() => setGalaxy(null)} />}
       {settingsOpen && (
         <SettingsDialog
           onClose={() => setSettingsOpen(false)}

@@ -603,6 +603,8 @@ export { elementsOverlappingBBox } from "@excalidraw/element";
 export { DiagramToCodePlugin } from "./components/DiagramToCodePlugin/DiagramToCodePlugin";
 export { getDataURL } from "./data/blob";
 export { registerImageTextProvider } from "./data/imageTextIndex";
+export { MOVE_TO_PLANET_EVENT } from "./actions/actionMoveToPlanet";
+export type { MoveToPlanetDetail } from "./actions/actionMoveToPlanet";
 export type {
   ImageTextHit,
   ImageTextProvider,

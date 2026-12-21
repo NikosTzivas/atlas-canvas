@@ -129,3 +129,15 @@
 @keyframes galaxy-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes galaxy-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes galaxy-pop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.galaxy__seg, .planet-dialog__seg {
+  display: flex; gap: 4px; padding: 3px; border-radius: 11px;
+  background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.12);
+  button {
+    flex: 1; height: 28px; border: 0; border-radius: 8px; background: transparent; color: inherit;
+    font: inherit; font-size: 12px; cursor: pointer; opacity: 0.7; transition: background .15s, opacity .15s;
+    &:hover { opacity: 1; }
+    &.is-on { background: var(--accent, #22b8cf); color: var(--accent-ink, #04121a); opacity: 1; font-weight: 600; }
+  }
+}
+.planet-dialog__seg { background: var(--surface-2, #f6f8fa); border-color: var(--line, #e1e6eb); button.is-on { color: var(--accent-ink, #fff); } }

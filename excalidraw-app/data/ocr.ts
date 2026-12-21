@@ -33,6 +33,7 @@ const listeners = new Set<() => void>();
 let worker: any = null;
 let workerFailed: string | null = null;
 let running = false;
+let paused = false;
 let loaded = false;
 let notifyTimer = 0;
 let pendingSave: [string, string][] = [];
@@ -194,6 +195,14 @@ const readOne = async (fileId: string, source: Source) => {
   return text;
 };
 
+/** heavy full-screen views (the galaxy) ask OCR to stand still while they are open */
+export const setOcrPaused = (value: boolean) => {
+  paused = value;
+  if (!value && sources.size) {
+    void pump();
+  }
+};
+
 const pump = async () => {
   if (running) {
     return;
@@ -202,7 +211,7 @@ const pump = async () => {
   emit();
   try {
     await loadStored();
-    while (getSettings().ocr && sources.size) {
+    while (getSettings().ocr && sources.size && !paused) {
       const [fileId, source] = sources.entries().next().value as [string, Source];
       sources.delete(fileId);
       if (texts.has(fileId)) {

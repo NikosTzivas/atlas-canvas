@@ -24,6 +24,8 @@ export type Piece = {
   lon: number;
   /** card width as a fraction of the planet radius */
   size: number;
+  /** set = a satellite: distance from the planet centre (planet radius = 1), tied to the surface by a rope */
+  orbit?: number;
   thumb: string;
   /** thumbnail aspect (width / height) */
   aspect: number;

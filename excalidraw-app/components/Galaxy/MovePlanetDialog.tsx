@@ -22,6 +22,7 @@ export const MovePlanetDialog = ({
   const data = useGalaxy();
   const [choice, setChoice] = useState<string>("new");
   const [name, setName] = useState("");
+  const [satellite, setSatellite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +55,7 @@ export const MovePlanetDialog = ({
       const title = (firstText?.text || tr("Piece")).split("\n")[0].slice(0, 40);
       const piece = await makePiece(detail.elements as any, detail.files, title);
       const planetId = choice === "new" ? addPlanet(name).id : choice;
-      const saved = addPiece(planetId, piece);
+      const saved = addPiece(planetId, satellite ? { ...piece, orbit: 2.4 } : piece);
       if (saved) {
         onDone({ planetId, pieceId: saved.id });
       }
@@ -93,6 +94,10 @@ export const MovePlanetDialog = ({
             onKeyDown={(e) => e.key === "Enter" && !busy && void move()}
           />
         )}
+        <div className="planet-dialog__seg">
+          <button type="button" className={!satellite ? "is-on" : ""} onClick={() => setSatellite(false)}>{tr("On the planet")}</button>
+          <button type="button" className={satellite ? "is-on" : ""} onClick={() => setSatellite(true)}>{tr("Satellite")}</button>
+        </div>
         {error && <p style={{ color: "var(--bad, #d23f4c)" }}>{error}</p>}
         <div className="planet-dialog__row">
           <button type="button" className="planet-dialog__btn" onClick={onCancel}>{tr("Cancel")}</button>

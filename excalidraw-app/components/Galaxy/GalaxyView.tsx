@@ -19,6 +19,8 @@ import {
 import { getSettings, useSettings } from "../../data/settings";
 import { tr, useLang } from "../../data/i18n";
 
+import { setOcrPaused } from "../../data/ocr";
+
 import { placePieceOnCanvas } from "./placePiece";
 
 import type { GalaxyEngine, Selection } from "./galaxyScene";
@@ -57,6 +59,12 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
     void saveGalaxyNow();
     window.setTimeout(onClose, getSettings().motionLevel === "off" ? 0 : 260);
   }, [onClose]);
+
+  // background OCR would fight the 3D view for the CPU
+  useEffect(() => {
+    setOcrPaused(true);
+    return () => setOcrPaused(false);
+  }, []);
 
   // build the 3D scene once
   useEffect(() => {
@@ -237,7 +245,21 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
                 {tr("Size")}
                 <input type="range" min={0.25} max={1.8} step={0.05} value={piece.size} onChange={(e) => updatePiece(planet.id, piece.id, { size: Number(e.target.value) })} />
               </label>
-              <p className="galaxy__muted">{tr("Drag the card on the planet to move it.")}</p>
+              <div className="galaxy__seg">
+                <button type="button" className={!piece.orbit ? "is-on" : ""} onClick={() => updatePiece(planet.id, piece.id, { orbit: undefined })}>
+                  {tr("On the planet")}
+                </button>
+                <button type="button" className={piece.orbit ? "is-on" : ""} onClick={() => updatePiece(planet.id, piece.id, { orbit: piece.orbit || 2.4 })}>
+                  {tr("Satellite")}
+                </button>
+              </div>
+              {piece.orbit ? (
+                <label>
+                  {tr("Distance")}
+                  <input type="range" min={1.6} max={4} step={0.1} value={piece.orbit} onChange={(e) => updatePiece(planet.id, piece.id, { orbit: Number(e.target.value) })} />
+                </label>
+              ) : null}
+              <p className="galaxy__muted">{tr("Drag the card to move it.")}</p>
               <button type="button" className="galaxy__btn galaxy__btn--primary" onClick={() => api && placePieceOnCanvas(api, piece) && close()}>
                 {tr("Place on canvas")}
               </button>

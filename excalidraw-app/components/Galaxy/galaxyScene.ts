@@ -29,11 +29,15 @@ type CardObj = {
   frame: THREE.Mesh;
   texture: THREE.Texture | null;
   thumb: string;
+  owner: PlanetObj;
+  rope: THREE.Mesh | null;
 };
 
 type PlanetObj = {
   planet: Planet;
   group: THREE.Group;
+  /** satellites live here; it turns on its own, so they keep orbiting even while the planet is in focus */
+  sat: THREE.Group;
   body: THREE.Mesh;
   halo: THREE.Mesh;
   ring: THREE.Mesh;
@@ -42,6 +46,16 @@ type PlanetObj = {
   hue: number;
   name: string;
 };
+
+const ROPE_SEG = 16;
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _c = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _t = new THREE.Vector3();
+const _o = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const UP = new THREE.Vector3(0, 1, 0);
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -170,6 +184,11 @@ export class GalaxyEngine {
     | null = null;
   private hidden = new Set<string>(); // pieces still flying in
   private threadSig = "";
+  private pr = 1;
+  private w = 0;
+  private h = 0;
+  private frames = 0;
+  private ema = 0.016;
   private data: GalaxyData = { type: "atlas-galaxy", version: 1, planets: [], threads: [] };
 
   constructor(
@@ -178,7 +197,7 @@ export class GalaxyEngine {
     private opts: { motion: "full" | "reduced" | "off"; accent: string },
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio((this.pr = Math.min(window.devicePixelRatio || 1, 1.5)));
     this.renderer.setClearColor(0x05060f, 1);
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.05, 2000);
     this.camera.position.set(0, 26, 62);
@@ -210,7 +229,7 @@ export class GalaxyEngine {
     this.scene.add(this.stars);
 
     // the galaxy itself: two spiral arms of dust
-    const N = 16000;
+    const N = 12000;
     const dp = new Float32Array(N * 3);
     const dc = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {
@@ -227,14 +246,14 @@ export class GalaxyEngine {
         i * 3,
       );
       const k = Math.min(1, rad / 70);
-      const c = new THREE.Color().lerpColors(new THREE.Color(0xffd9a0), new THREE.Color(0x5b7cff), k);
-      c.multiplyScalar(0.55 + Math.random() * 0.45);
+      const c = new THREE.Color().lerpColors(new THREE.Color(0xffe6bd), new THREE.Color(0x7f9cff), k);
+      c.multiplyScalar(0.8 + Math.random() * 0.45);
       dc.set([c.r, c.g, c.b], i * 3);
     }
     const dg = new THREE.BufferGeometry();
     dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
     dg.setAttribute("color", new THREE.BufferAttribute(dc, 3));
-    this.disc = new THREE.Points(dg, new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, map: dotTexture(), alphaTest: 0.02, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.disc = new THREE.Points(dg, new THREE.PointsMaterial({ size: 3.4, sizeAttenuation: false, map: dotTexture(), alphaTest: 0.02, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.world.add(this.disc);
 
     this.controls = new OrbitControls(this.camera, canvas);
@@ -254,6 +273,8 @@ export class GalaxyEngine {
   // ---------- public ----------
 
   resize(w: number, h: number) {
+    this.w = w;
+    this.h = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
@@ -311,6 +332,26 @@ export class GalaxyEngine {
     }
     this.rebuildThreads();
     this.refreshRings();
+    this.ensureRoom();
+  }
+
+  /** satellites need more room: step the camera back when the focused planet gets one */
+  private ensureRoom() {
+    const obj = this.focus ? this.planets.get(this.focus) : null;
+    if (!obj || !obj.planet.pieces.some((p) => p.orbit)) {
+      return;
+    }
+    const center = obj.group.position;
+    const dir = this.camera.position.clone().sub(center);
+    const want = 5.8;
+    if (dir.length() >= want - 0.3) {
+      return;
+    }
+    const from = this.camera.position.clone();
+    const to = center.clone().add(dir.normalize().multiplyScalar(want));
+    this.tween(0.7, (k) => {
+      this.camera.position.lerpVectors(from, to, easeInOut(k));
+    });
   }
 
   /** camera glides to a planet; `normal` (planet-local) chooses the side we look at it from */
@@ -322,13 +363,13 @@ export class GalaxyEngine {
     this.focus = id;
     this.refreshRings();
     this.controls.minDistance = 1.8;
-    this.controls.maxDistance = 9;
+    this.controls.maxDistance = 12;
     this.controls.enablePan = false;
     const center = obj.group.position.clone();
     const side = normal
       ? normal.clone().applyQuaternion(obj.group.quaternion).normalize()
       : this.camera.position.clone().sub(center).normalize();
-    const toPos = center.clone().add(side.multiplyScalar(3.4));
+    const toPos = center.clone().add(side.multiplyScalar(obj.planet.pieces.some((p) => p.orbit) ? 5.8 : 3.4));
     const fromPos = this.camera.position.clone();
     const fromTarget = this.controls.target.clone();
     this.cb.onFocus(id);
@@ -367,12 +408,16 @@ export class GalaxyEngine {
       return;
     }
     const n = surfacePoint(card.piece.lat, card.piece.lon).normalize();
+    const orbit = card.piece.orbit;
     this.hidden.add(pieceId);
     card.group.visible = false;
-    this.flyToPlanet(planetId, n, () => {
+    this.updateRope(card);
+    const look = orbit ? n.clone().applyQuaternion(obj.sat.quaternion) : n;
+    this.flyToPlanet(planetId, look, () => {
       const front = new THREE.Vector3(0, 0, -1.6).applyMatrix4(this.camera.matrixWorld);
-      const startPos = obj.group.worldToLocal(front.clone());
-      const endPos = surfacePoint(card.piece.lat, card.piece.lon, 1.012);
+      const space = orbit ? obj.sat : obj.group;
+      const startPos = space.worldToLocal(front.clone());
+      const endPos = orbit ? n.clone().multiplyScalar(orbit) : surfacePoint(card.piece.lat, card.piece.lon, 1.012);
       const endQ = cardQuaternion(n);
       const camQ = this.camera.quaternion.clone();
       const startQ = obj.group.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(camQ);
@@ -380,11 +425,19 @@ export class GalaxyEngine {
       this.tween(1.1, (k) => {
         const e = ease(k);
         card.group.position.lerpVectors(startPos, endPos, e);
-        card.group.quaternion.slerpQuaternions(startQ, endQ, e);
+        if (!orbit) {
+          card.group.quaternion.slerpQuaternions(startQ, endQ, e);
+        }
         card.group.scale.setScalar(1.8 - 0.8 * e);
+        if (orbit) {
+          this.hidden.delete(pieceId);
+          this.updateRope(card);
+          this.hidden.add(pieceId);
+        }
       }, () => {
         this.hidden.delete(pieceId);
         this.flash(obj, card);
+        this.updateRope(card);
       });
     });
   }
@@ -414,7 +467,7 @@ export class GalaxyEngine {
     const group = new THREE.Group();
     const seed = planet.id.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
     const body = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 64, 48),
+      new THREE.SphereGeometry(1, 48, 32),
       new THREE.MeshStandardMaterial({ map: planetTexture(planet.hue, seed), roughness: 0.85, metalness: 0.05 }),
     );
     body.userData.planetId = planet.id;
@@ -429,10 +482,11 @@ export class GalaxyEngine {
     ring.rotation.x = Math.PI / 2 - 0.35;
     const label = labelSprite(planet.name);
     label.position.set(0, 2.4, 0);
-    group.add(body, halo, ring, label);
+    const sat = new THREE.Group();
+    group.add(body, halo, ring, label, sat);
     group.position.set(...planet.pos);
     this.world.add(group);
-    return { planet, group, body, halo, ring, label, cards: new Map(), hue: planet.hue, name: planet.name };
+    return { planet, group, sat, body, halo, ring, label, cards: new Map(), hue: planet.hue, name: planet.name };
   }
 
   private updatePlanet(obj: PlanetObj, planet: Planet) {
@@ -460,7 +514,8 @@ export class GalaxyEngine {
     const keep = new Set(planet.pieces.map((p) => p.id));
     for (const [id, card] of obj.cards) {
       if (!keep.has(id)) {
-        obj.group.remove(card.group);
+        card.group.removeFromParent();
+        this.dropRope(card);
         card.texture?.dispose();
         obj.cards.delete(id);
       }
@@ -491,7 +546,7 @@ export class GalaxyEngine {
     face.userData.planetId = obj.planet.id;
     group.add(frame, face);
     obj.group.add(group);
-    const card: CardObj = { piece, group, face, frame, texture: null, thumb: "" };
+    const card: CardObj = { piece, group, face, frame, texture: null, thumb: "", owner: obj, rope: null };
     new THREE.TextureLoader().load(piece.thumb, (tex) => {
       if (this.disposed) {
         tex.dispose();
@@ -509,18 +564,110 @@ export class GalaxyEngine {
   }
 
   private placeCard(card: CardObj) {
-    const { piece } = card;
+    const { piece, owner } = card;
     const w = Math.max(0.12, piece.size);
     const h = w / Math.max(0.2, piece.aspect);
     card.face.scale.set(w, h, 1);
     card.frame.scale.set(w + 0.04, h + 0.04, 1);
+    const parent = piece.orbit ? owner.sat : owner.group;
+    if (card.group.parent !== parent) {
+      parent.add(card.group);
+    }
+    if (piece.orbit) {
+      this.ensureRope(card);
+    } else {
+      this.dropRope(card);
+    }
     if (this.hidden.has(piece.id)) {
       return;
     }
     const n = surfacePoint(piece.lat, piece.lon).normalize();
-    card.group.position.copy(n).multiplyScalar(1.012);
-    card.group.quaternion.copy(cardQuaternion(n));
+    card.group.position.copy(n).multiplyScalar(piece.orbit || 1.012);
+    if (!piece.orbit) {
+      card.group.quaternion.copy(cardQuaternion(n));
+    }
     card.group.scale.setScalar(1);
+    this.updateRope(card);
+  }
+
+  private ensureRope(card: CardObj) {
+    if (card.rope) {
+      return;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array((ROPE_SEG + 1) * 2 * 3), 3));
+    const idx: number[] = [];
+    for (let i = 0; i < ROPE_SEG; i++) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    geo.setIndex(idx);
+    const rope = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xe6d6ac, side: THREE.DoubleSide }));
+    rope.frustumCulled = false;
+    card.owner.sat.add(rope);
+    card.rope = rope;
+  }
+
+  private dropRope(card: CardObj) {
+    if (!card.rope) {
+      return;
+    }
+    card.rope.removeFromParent();
+    card.rope.geometry.dispose();
+    (card.rope.material as THREE.Material).dispose();
+    card.rope = null;
+  }
+
+  /** a thin ribbon from the surface to the satellite, always turned towards the camera */
+  private updateRope(card: CardObj) {
+    const rope = card.rope;
+    if (!rope) {
+      return;
+    }
+    rope.visible = card.group.visible && !this.hidden.has(card.piece.id);
+    if (!rope.visible) {
+      return;
+    }
+    const sat = card.owner.sat;
+    const end = card.group.position;
+    const len = end.length();
+    _a.copy(end).normalize(); // direction
+    _b.copy(_a); // surface anchor
+    _c.crossVectors(_a, UP);
+    if (_c.lengthSq() < 1e-4) {
+      _c.set(1, 0, 0);
+    }
+    _c.normalize().multiplyScalar(0.1 * (len - 1)); // a little bow, so it hangs like a rope
+    const ctrl = _o.copy(_b).lerp(end, 0.5).add(_c);
+    const cam = sat.worldToLocal(_t.copy(this.camera.position));
+    const pos = (rope.geometry.getAttribute("position") as THREE.BufferAttribute);
+    for (let i = 0; i <= ROPE_SEG; i++) {
+      const t = i / ROPE_SEG;
+      const u = 1 - t;
+      _p.set(
+        u * u * _b.x + 2 * u * t * ctrl.x + t * t * end.x,
+        u * u * _b.y + 2 * u * t * ctrl.y + t * t * end.y,
+        u * u * _b.z + 2 * u * t * ctrl.z + t * t * end.z,
+      );
+      // tangent
+      const tx = 2 * u * (ctrl.x - _b.x) + 2 * t * (end.x - ctrl.x);
+      const ty = 2 * u * (ctrl.y - _b.y) + 2 * t * (end.y - ctrl.y);
+      const tz = 2 * u * (ctrl.z - _b.z) + 2 * t * (end.z - ctrl.z);
+      const vx = cam.x - _p.x;
+      const vy = cam.y - _p.y;
+      const vz = cam.z - _p.z;
+      let ox = ty * vz - tz * vy;
+      let oy = tz * vx - tx * vz;
+      let oz = tx * vy - ty * vx;
+      const l = Math.hypot(ox, oy, oz) || 1;
+      const wdt = 0.01 / l;
+      ox *= wdt;
+      oy *= wdt;
+      oz *= wdt;
+      pos.setXYZ(i * 2, _p.x + ox, _p.y + oy, _p.z + oz);
+      pos.setXYZ(i * 2 + 1, _p.x - ox, _p.y - oy, _p.z - oz);
+    }
+    pos.needsUpdate = true;
   }
 
   private removePlanet(obj: PlanetObj) {
@@ -702,10 +849,17 @@ export class GalaxyEngine {
         const obj = this.planets.get(d.planetId);
         const card = obj?.cards.get(d.pieceId);
         if (obj && card) {
-          const hit = this.raycaster.intersectObject(obj.body, false)[0];
-          if (hit) {
-            const local = obj.group.worldToLocal(hit.point.clone());
-            const { lat, lon } = toLatLon(local);
+          let point: THREE.Vector3 | null = null;
+          let space: THREE.Object3D = obj.group;
+          if (card.piece.orbit) {
+            const sph = new THREE.Sphere(obj.group.getWorldPosition(new THREE.Vector3()), card.piece.orbit);
+            point = this.raycaster.ray.intersectSphere(sph, new THREE.Vector3());
+            space = obj.sat;
+          } else {
+            point = this.raycaster.intersectObject(obj.body, false)[0]?.point.clone() ?? null;
+          }
+          if (point) {
+            const { lat, lon } = toLatLon(space.worldToLocal(point));
             card.piece = { ...card.piece, lat: THREE.MathUtils.clamp(lat, -72, 72), lon };
             this.placeCard(card);
           }
@@ -761,8 +915,18 @@ export class GalaxyEngine {
     if (this.disposed) {
       return;
     }
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const raw = (now - this.last) / 1000;
+    const dt = Math.min(0.05, raw);
     this.last = now;
+    this.frames++;
+    this.ema = this.ema * 0.95 + Math.min(0.2, raw) * 0.05;
+    if (this.frames > 120 && this.ema > 0.032 && this.pr > 1 && this.w > 0) {
+      // slow machine: render at normal (not retina) resolution
+      this.pr = 1;
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(this.w, this.h, false);
+      this.ema = 0.016;
+    }
     const move = this.opts.motion !== "off";
 
     for (let i = this.tweens.length - 1; i >= 0; i--) {
@@ -787,6 +951,12 @@ export class GalaxyEngine {
         const target = hover ? 1.07 : 1;
         obj.body.scale.setScalar(obj.body.scale.x + (target - obj.body.scale.x) * 0.2);
         obj.ring.rotation.z += dt * 0.25;
+        const still =
+          (this.drag?.kind === "piece" && this.drag.planetId === id) ||
+          (this.selection?.kind === "piece" && this.selection.planetId === id && !!obj.cards.get(this.selection.pieceId)?.piece.orbit);
+        if (!still) {
+          obj.sat.rotation.y += dt * 0.16;
+        }
         (obj.label.material as THREE.SpriteMaterial).opacity = this.focus ? 0 : 1;
       }
       const t = now / 1000;
@@ -795,6 +965,16 @@ export class GalaxyEngine {
         p.mesh.position.copy(p.curve.getPoint(k));
         p.mesh.scale.setScalar(0.8 + 0.4 * Math.sin(t * 3 + i));
       });
+    }
+    // satellites face the camera; their ropes follow
+    for (const obj of this.planets.values()) {
+      for (const card of obj.cards.values()) {
+        if (card.piece.orbit) {
+          card.group.parent!.getWorldQuaternion(_q).invert();
+          card.group.quaternion.copy(_q).multiply(this.camera.quaternion);
+          this.updateRope(card);
+        }
+      }
     }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);

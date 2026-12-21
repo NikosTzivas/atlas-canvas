@@ -72,7 +72,13 @@ pnpm start
 pnpm build:app
 ```
 
-The production build is written to `excalidraw-app/build`. The macOS app is described in [`desktop/README.md`](desktop/README.md).
+The production build is written to `excalidraw-app/build`. The desktop app is described in [`desktop/README.md`](desktop/README.md).
+
+## Download
+
+Desktop builds for macOS (`.dmg`), Windows (`.exe` installer and portable `.zip`) and Linux (`.AppImage` and `.tar.gz`) are attached to each [release](../../releases). They are built by the [`Desktop builds`](.github/workflows/desktop.yml) workflow when a `v*` tag is pushed, or on demand from the Actions tab.
+
+The builds are not code-signed: macOS asks you to right-click and choose Open the first time, and Windows SmartScreen shows an "unknown publisher" notice.
 
 ## Repository layout
 
@@ -80,7 +86,7 @@ The production build is written to `excalidraw-app/build`. The macOS app is desc
 | --- | --- |
 | `excalidraw-app/` | The web application: entry point, Atlas panels (`components/`), settings, themes, i18n and layout logic (`data/`), theme and motion styles. |
 | `packages/excalidraw/` | The editor library (upstream code with Atlas changes such as the minimap and Greek locale). |
-| `desktop/` | Electron shell for macOS: main process, file bridge, Telegram reminders, installer script. |
+| `desktop/` | Electron shell for macOS, Windows and Linux: main process, file bridge, Telegram reminders, packaging config. |
 | `docs/` | Interactive documentation page (served by GitHub Pages) and diagrams in `docs/img/`. |
 | `.github/` | CI, Pages deployment, issue and pull request templates. |
 
@@ -97,7 +103,8 @@ The production build is written to `excalidraw-app/build`. The macOS app is desc
 
 ## Limitations
 
-- The macOS app is not signed with an Apple Developer ID.
+- The desktop builds are not signed (no Apple Developer ID, no Windows certificate).
+- Windows and Linux builds are produced by CI and have had less hands-on testing than the macOS app. On Linux the tray icon needs a desktop that supports it, and the Telegram token is stored through the system keyring when one is available.
 - Greek translations of Excalidraw's own menus are complete only where upstream provides them; Atlas panels are fully translated.
 - Real-time collaboration and Excalidraw+ features are removed.
 - Electron main-process messages (menus, tray, Telegram errors) are not yet translated.

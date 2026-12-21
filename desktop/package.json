@@ -1,15 +1,71 @@
 {
   "name": "atlas-canvas-app",
   "productName": "Atlas Canvas",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "pack": "rm -rf web && cp -R ../excalidraw-app/build web && electron-packager . \"Atlas Canvas\" --platform=darwin --arch=arm64 --out=dist --overwrite --app-bundle-id=com.atlascanvas.app --ignore=^/dist --ignore=^/README.md"
+    "pack": "rm -rf web && cp -R ../excalidraw-app/build web && electron-packager . \"Atlas Canvas\" --platform=darwin --arch=arm64 --out=dist --overwrite --app-bundle-id=com.atlascanvas.app --ignore=^/dist --ignore=^/README.md",
+    "dist": "electron-builder --publish never"
   },
   "devDependencies": {
     "@electron/packager": "^18.3.6",
-    "electron": "^33.2.0"
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "description": "Atlas Canvas desktop app",
+  "homepage": "https://github.com/NikosTzivas/atlas-canvas",
+  "author": "Atlas Canvas",
+  "build": {
+    "appId": "com.atlascanvas.app",
+    "productName": "Atlas Canvas",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "fsbridge.js",
+      "telegram.js",
+      "reminders.js",
+      "backup.js",
+      "package.json",
+      "assets/**",
+      "web/**"
+    ],
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.png",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "category": "Graphics",
+      "icon": "assets/icon.png"
+    },
+    "artifactName": "AtlasCanvas-${version}-${os}-${arch}.${ext}",
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NikosTzivas/atlas-canvas.git"
   }
 }

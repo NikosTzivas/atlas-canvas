@@ -198,8 +198,13 @@ app.whenReady().then(() => {
     }
   };
   try {
-    tray = new Tray(nativeImage.createEmpty());
-    tray.setTitle("✎");
+    if (process.platform === "darwin") {
+      tray = new Tray(nativeImage.createEmpty());
+      tray.setTitle("✎");
+    } else {
+      // Windows and Linux need a real icon, an empty one is invisible
+      tray = new Tray(nativeImage.createFromPath(require("path").join(__dirname, "assets", "tray.png")));
+    }
     tray.setToolTip("Atlas Canvas");
     const rebuild = () =>
       tray.setContextMenu(

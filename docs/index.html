@@ -42,10 +42,10 @@ footer{max-width:980px;margin:auto;padding:24px;color:var(--muted);font-size:13p
 </style>
 </head>
 <body>
-<header><h1>Atlas Canvas</h1><p>A fork of Excalidraw built for very large, image-heavy canvases. This page explains how it works and lets you try the ideas with your own numbers.</p></header>
-<nav><div><a href="#screens">Screens</a><a href="#architecture">Architecture</a><a href="#lazy">Lazy loading</a><a href="#autosave">Autosave</a><a href="#themes">Themes</a><a href="#security">Security</a></div></nav>
+<header><h1>Atlas Canvas</h1><p>A fork of Excalidraw built for very large, image-heavy canvases. This page explains how it works and lets you try the ideas with your own numbers. It also covers image search, the 3D Galaxy and the desktop downloads.</p></header>
+<nav><div><a href="#screens">Screens</a><a href="#architecture">Architecture</a><a href="#lazy">Lazy loading</a><a href="#ocr">Image search</a><a href="#galaxy">Galaxy</a><a href="#autosave">Autosave</a><a href="#themes">Themes</a><a href="#security">Security</a><a href="#download">Download</a></div></nav>
 <main>
-<section id="screens"><h2>Screens</h2><p class="lead">Real screenshots of the app.</p><img class="diagram" src="img/screenshot-editor-dark.png" alt="Editor with a dark theme"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-themes.png" alt="Settings, themes"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-glass.png" alt="Settings, glass and wash"></section>
+<section id="screens"><h2>Screens</h2><p class="lead">Real screenshots of the app.</p><img class="diagram" src="img/screenshot-editor-dark.png" alt="Editor with a dark theme"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-themes.png" alt="Settings, themes"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-glass.png" alt="Settings, glass and wash"><div style="height:14px"></div><img class="diagram" src="img/screenshot-ocr-search.png" alt="Search finds text inside images"><div style="height:14px"></div><img class="diagram" src="img/screenshot-galaxy.png" alt="The Galaxy with planets joined by threads"></section>
 
 <section id="architecture"><h2>Architecture</h2><p class="lead">The editor and all panels run in a Chromium renderer. In the desktop app, everything that touches disk, the keychain or the network goes through a small main process.</p>
 <img class="diagram" src="img/architecture.svg" alt="Architecture diagram: renderer, IPC, Electron main process"></section>
@@ -58,6 +58,22 @@ footer{max-width:980px;margin:auto;padding:24px;color:var(--muted);font-size:13p
 <div class="row"><label for="v">Visible at once</label><input id="v" type="range" min="1" max="100" step="1" value="12"><output id="vo"></output></div>
 <div class="bars"><div class="bar"><i id="b1" style="background:var(--line2)"></i><span id="t1"></span></div><div class="bar"><i id="b2" style="background:var(--accent)"></i><span id="t2"></span></div></div>
 <p class="note">Illustrative model, not a benchmark: it assumes every image is decoded when the file opens (upstream behaviour) versus only the images in view. Real usage also depends on the browser's image cache and the zoom level.</p></div></section>
+
+<section id="ocr"><h2>Search text inside images</h2><p class="lead">The search panel (Ctrl/Cmd+F) also reads pictures. Results appear under <b>Text in images</b>; clicking one selects the image and zooms to it. English and Greek, ignoring case and accents.</p>
+<img class="diagram" src="img/screenshot-ocr-search.png" alt="Search panel listing a match inside an image">
+<div style="height:14px"></div>
+<img class="diagram" src="img/ocr.svg" alt="OCR pipeline: idle queue, downscale, Tesseract, cache, search panel">
+<p class="note">Recognition runs locally in a worker, one image at a time while the browser is idle, and each image is read once (the result is cached by content hash). It pauses while the Galaxy is open and can be switched off in Settings.</p></section>
+
+<section id="galaxy"><h2>Galaxy: Move to Planet</h2><p class="lead">Select something, right-click, choose <b>Move to Planet</b>. A copy becomes a card on a planet in a 3D galaxy, or a satellite tied to the planet by a rope. Planets can be joined with threads, and every canvas has its own galaxy.</p>
+<img class="diagram" src="img/screenshot-move-to-planet.png" alt="Context menu with Move to Planet">
+<div style="height:14px"></div>
+<img class="diagram" src="img/screenshot-galaxy.png" alt="Galaxy overview with three planets and two threads">
+<div style="height:14px"></div>
+<img class="diagram" src="img/screenshot-planet.png" alt="A planet with a card on the surface and a satellite on a rope">
+<div style="height:14px"></div>
+<img class="diagram" src="img/galaxy.svg" alt="Move to Planet flow">
+<p class="note">Drag to orbit, scroll to zoom, double-click a planet to enter it. Cards can be dragged, resized, renamed and put back on the canvas. The galaxy is saved next to the canvas as <code>name.galaxy.json</code>.</p></section>
 
 <section id="autosave"><h2>Autosave and journal</h2><p class="lead">Step through what happens to a change.</p>
 <img class="diagram" src="img/autosave.svg" alt="Autosave flow">
@@ -79,6 +95,11 @@ footer{max-width:980px;margin:auto;padding:24px;color:var(--muted);font-size:13p
 <tr><td>IPC</td><td>Channels check the sender URL before acting.</td></tr>
 <tr><td>Telemetry</td><td>Analytics and error-reporting hosts removed; no account, no cloud.</td></tr>
 <tr><td>Repository</td><td>No secrets committed. Environment files contain only public upstream endpoints.</td></tr></tbody></table></section>
+<section id="download"><h2>Download</h2><p class="lead">Desktop builds are attached to every release on GitHub. They are built automatically when a version tag is pushed.</p>
+<img class="diagram" src="img/desktop-builds.svg" alt="Tag, GitHub Actions on three systems, release files">
+<table><tr><th>System</th><th>Files</th></tr><tr><td>macOS</td><td><code>.dmg</code></td></tr><tr><td>Windows</td><td>Setup <code>.exe</code> and portable <code>.zip</code></td></tr><tr><td>Linux</td><td><code>.AppImage</code> and <code>.tar.gz</code></td></tr></table>
+<p class="note">The builds are not code-signed. macOS asks you to right-click and choose Open the first time; Windows SmartScreen shows an unknown-publisher notice. Releases: <a href="https://github.com/NikosTzivas/atlas-canvas/releases">github.com/NikosTzivas/atlas-canvas/releases</a>.</p></section>
+
 </main>
 <footer>Built on <a href="https://github.com/excalidraw/excalidraw">Excalidraw</a> (MIT).</footer>
 <script>

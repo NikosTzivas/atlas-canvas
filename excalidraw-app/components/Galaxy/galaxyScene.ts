@@ -198,7 +198,7 @@ export class GalaxyEngine {
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio((this.pr = Math.min(window.devicePixelRatio || 1, 1.5)));
-    this.renderer.setClearColor(0x05060f, 1);
+    this.renderer.setClearColor(0x000000, 0);
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.05, 2000);
     this.camera.position.set(0, 26, 62);
     this.scene.add(this.world);

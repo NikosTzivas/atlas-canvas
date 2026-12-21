@@ -168,12 +168,24 @@ const nextPos = (index: number): [number, number, number] => {
   return [Math.cos(a) * r, (Math.sin(index * 1.7) * 1.8), Math.sin(a) * r];
 };
 
+/** first spiral slot that is not already taken (deleting or moving planets must never cause an overlap) */
+const freePos = (): [number, number, number] => {
+  for (let i = 0; i < 400; i++) {
+    const c = nextPos(i);
+    const taken = data.planets.some((p) => Math.hypot(p.pos[0] - c[0], p.pos[1] - c[1], p.pos[2] - c[2]) < 5);
+    if (!taken) {
+      return c;
+    }
+  }
+  return nextPos(data.planets.length);
+};
+
 export const addPlanet = (name: string): Planet => {
   const planet: Planet = {
     id: rid(),
     name: name.trim() || `Planet ${data.planets.length + 1}`,
     hue: Math.round((data.planets.length * 47 + 190) % 360),
-    pos: nextPos(data.planets.length),
+    pos: freePos(),
     pieces: [],
   };
   change({ ...data, planets: [...data.planets, planet] });
@@ -218,10 +230,25 @@ export const removeThread = (id: string) =>
 
 /** a free spot on the sphere: golden-angle spiral from the "front" (equator, lon 0) */
 const freeSpot = (planet: Planet): { lat: number; lon: number } => {
-  const n = planet.pieces.length;
-  const lat = Math.max(-62, Math.min(62, Math.sin(n * 2.1) * 48));
-  const lon = ((n * 137.508) % 360) - 180;
-  return { lat, lon };
+  const spot = (n: number) => ({
+    lat: Math.max(-62, Math.min(62, Math.sin(n * 2.1) * 48)),
+    lon: ((n * 137.508) % 360) - 180,
+  });
+  const dist = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+    const d = Math.abs(((a.lon - b.lon + 540) % 360) - 180);
+    return Math.hypot(d * Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180), a.lat - b.lat);
+  };
+  let best = spot(0);
+  let bestScore = -1;
+  for (let n = 0; n < 60; n++) {
+    const c = spot(n);
+    const score = planet.pieces.length ? Math.min(...planet.pieces.map((p) => dist(c, p))) : 999;
+    if (score > bestScore) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best;
 };
 
 export const addPiece = (planetId: string, piece: Omit<Piece, "lat" | "lon" | "id" | "created">) => {

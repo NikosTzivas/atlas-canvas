@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 260;
-  background: #05060f;
+  background: radial-gradient(ellipse at 50% 42%, #2b3687 0%, #1b2460 38%, #0f1640 72%, #0a0f2e 100%);
   color: #eef1ff;
   font-family: var(--font-sans, system-ui, sans-serif);
   animation: galaxy-in 0.5s ease both;

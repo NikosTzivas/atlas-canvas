@@ -4,13 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f9d6b.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-interactive-2878cc.svg)](https://nikostzivas.github.io/atlas-canvas/)
 
-Atlas Canvas is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw) designed for very large, image-heavy canvases: files of hundreds of megabytes with thousands of embedded images. It adds on-demand image loading, a project browser, crash-safe autosave, a themable interface in English and Greek, and a macOS desktop app with Telegram reminders.
+Atlas Canvas is a fork of [Excalidraw](https://github.com/excalidraw/excalidraw) designed for very large, image-heavy canvases: files of hundreds of megabytes with thousands of embedded images. It adds on-demand image loading, a project browser, crash-safe autosave, search that reads the text inside images, a 3D "Galaxy" for organising notes, a themable interface in English and Greek, and a desktop app for macOS, Windows and Linux with Telegram reminders.
 
 Interactive documentation (memory model, theme preview, autosave walkthrough): <https://nikostzivas.github.io/atlas-canvas/>. The same page is in [`docs/index.html`](docs/index.html).
 
 ![Editor](docs/img/screenshot-editor-dark.png)
 
-**Contents:** [Why](#why-it-exists) · [Features](#features) · [Lazy loading](#how-lazy-loading-works) · [Autosave](#autosave-and-journal) · [Themes](#themes-and-appearance) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Security](#security-model) · [Limitations](#limitations) · [Contributing](CONTRIBUTING.md)
+**Contents:** [Why](#why-it-exists) · [Features](#features) · [Lazy loading](#how-lazy-loading-works) · [Image search](#search-text-inside-images) · [Galaxy](#galaxy-move-to-planet) · [Autosave](#autosave-and-journal) · [Themes](#themes-and-appearance) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Security](#security-model) · [Limitations](#limitations) · [Contributing](CONTRIBUTING.md)
 
 ## Why it exists
 
@@ -32,7 +32,9 @@ Upstream Excalidraw reads every embedded image into memory when a file is opened
 | Minimap | Three sizes, plus export of the whole canvas to PNG from the minimap toolbar. |
 | Settings | 233 colour themes, a custom colour editor with contrast check, theme import and export, Liquid Glass surfaces, an animated colour wash, motion level, corner radius, density. |
 | Languages | English and Greek, switchable at runtime or following the system language. |
-| Desktop app | Electron shell for macOS: native folder dialog, menu-bar tray, hide on close, launch at login. |
+| Image search | The search panel also finds text inside pictures (English and Greek), using OCR that runs locally in the background. |
+| Galaxy | Right-click a selection and choose Move to Planet: it becomes a card on a planet in a 3D galaxy, or a satellite tied to the planet by a rope. Planets can be joined with threads. Every canvas has its own galaxy. |
+| Desktop app | Electron shell for macOS, Windows and Linux: native folder dialog, tray icon, hide on close, launch at login. |
 
 ## How lazy loading works
 
@@ -43,6 +45,34 @@ Upstream Excalidraw reads every embedded image into memory when a file is opened
 3. When an image enters the viewport it is read from its byte range, decoded through a temporary blob URL, and drawn. The URL is revoked as soon as the image has loaded.
 
 Limitation: exporting the whole canvas to PNG with every image needs those images in memory. The minimap export therefore draws placeholders by default and loads image data only when you hold Shift while clicking the button.
+
+## Search text inside images
+
+![Search inside images](docs/img/screenshot-ocr-search.png)
+
+Open the search panel (`Ctrl/Cmd+F`). Matches in text elements are listed as before; below them, **Text in images** lists pictures whose content matches. Clicking a result selects the image and zooms to it. Matching ignores case and accents, so `κινδυνου` finds `κινδύνου`.
+
+![OCR pipeline](docs/img/ocr.svg)
+
+Recognition runs with [Tesseract.js](https://github.com/naptha/tesseract.js) in a worker, one image at a time and only while the browser is idle. Results are cached per image (by content hash), so each picture is read once. A progress line in the panel and a switch in Settings → Search control it. It is paused while the Galaxy is open.
+
+## Galaxy: Move to Planet
+
+Select something, right-click, and choose **Move to Planet**.
+
+![Move to Planet in the context menu](docs/img/screenshot-move-to-planet.png)
+
+A copy of the selection (the canvas keeps the original) is rendered into a card and added to a planet in the 3D Galaxy. Choose an existing planet or create a new one, and decide whether the card sits **on the planet** or orbits it as a **satellite** on a rope.
+
+![Galaxy overview with threads](docs/img/screenshot-galaxy.png)
+
+Drag to orbit, scroll to zoom, drag planets to rearrange them. **Connect planets** joins two planets with a thread; click the same pair again to remove it. Double-click a planet to enter it.
+
+![Inside a planet: a card on the surface and a satellite on a rope](docs/img/screenshot-planet.png)
+
+Cards can be dragged to any spot on the planet or around it, resized, renamed, and put back on the canvas with **Place on canvas**. The galaxy is stored next to the canvas as `<name>.galaxy.json` (or in the browser when the canvas has no folder).
+
+![Galaxy flow](docs/img/galaxy.svg)
 
 ## Autosave and journal
 
@@ -77,6 +107,8 @@ The production build is written to `excalidraw-app/build`. The desktop app is de
 ## Download
 
 Desktop builds for macOS (`.dmg`), Windows (`.exe` installer and portable `.zip`) and Linux (`.AppImage` and `.tar.gz`) are attached to each [release](../../releases). They are built by the [`Desktop builds`](.github/workflows/desktop.yml) workflow when a `v*` tag is pushed, or on demand from the Actions tab.
+
+![Desktop builds](docs/img/desktop-builds.svg)
 
 The builds are not code-signed: macOS asks you to right-click and choose Open the first time, and Windows SmartScreen shows an "unknown publisher" notice.
 

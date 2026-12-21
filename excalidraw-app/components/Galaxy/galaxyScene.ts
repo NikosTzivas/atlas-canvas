@@ -361,6 +361,7 @@ export class GalaxyEngine {
       return;
     }
     this.focus = id;
+    this.threadGroup.visible = false; // up close a thread is just a thick bar in the way
     this.refreshRings();
     this.controls.minDistance = 1.8;
     this.controls.maxDistance = 12;
@@ -382,6 +383,7 @@ export class GalaxyEngine {
 
   flyToGalaxy() {
     this.focus = null;
+    this.threadGroup.visible = true;
     this.refreshRings();
     this.controls.minDistance = 3;
     this.controls.maxDistance = 220;

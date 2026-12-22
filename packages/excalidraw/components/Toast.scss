@@ -3,17 +3,24 @@
     $closeButtonSize: 1.2rem;
     $closeButtonPadding: 0.4rem;
 
-    animation: Toast-fade-in 0.5s;
+    animation: Toast-fade-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
     // containing block for the close button
     position: relative;
-    min-width: 220px;
-    max-width: min(360px, calc(100vw - 32px));
+    // as wide as its text (the stack centres it), as tall as the footer buttons
+    // beside it, so the toast sits on the same line as them
+    width: max-content;
+    min-width: 0;
+    max-width: min(380px, calc(100vw - 32px));
+    min-height: var(--lg-button-size);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     border-radius: var(--border-radius-lg);
     border: 1px solid var(--default-border-color);
     background-color: var(--island-bg-color);
     color: var(--text-primary-color);
-    padding: 0.5rem 0.75rem;
-    box-shadow: 0 0 0 1px var(--color-surface-lowest);
+    padding: 0.25rem 0.75rem;
+    box-shadow: var(--shadow-island, 0 0 0 1px var(--color-surface-lowest));
     box-sizing: border-box;
     cursor: default;
     pointer-events: none;
@@ -23,7 +30,8 @@
       font-size: 0.75rem;
       line-height: 1.25rem;
       text-align: center;
-      padding: 0 $closeButtonSize + ($closeButtonPadding);
+      // the same room on both sides, so the text is truly centred
+      padding: 0 ($closeButtonSize + $closeButtonPadding);
       white-space: pre-wrap;
     }
 
@@ -76,9 +84,16 @@
   @keyframes Toast-fade-in {
     from {
       opacity: 0;
+      transform: translateY(8px) scale(0.98);
     }
     to {
       opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .Toast {
+      animation: none;
     }
   }
 }

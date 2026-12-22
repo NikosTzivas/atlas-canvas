@@ -26,6 +26,16 @@ function loadRoots() {
 const saveRoots = () => fs.writeFileSync(rootsFile(), JSON.stringify(loadRoots(), null, 2));
 const publicRoot = (r) => ({ id: r.id, name: path.basename(r.path), path: r.path });
 
+// realpath of a folder the user added, remembered for a few seconds (a scan asks thousands of times)
+const realRoots = new Map();
+async function realRootOf(root) {
+  const hit = realRoots.get(root.path);
+  if (hit && Date.now() - hit.at < 10000) return hit.real;
+  const real = await fsp.realpath(root.path);
+  realRoots.set(root.path, { real, at: Date.now() });
+  return real;
+}
+
 async function resolveSafe(rootId, rel) {
   const root = loadRoots().find((r) => r.id === rootId);
   if (!root) throw new Error("unknown folder");
@@ -35,7 +45,7 @@ async function resolveSafe(rootId, rel) {
   }
   const abs = path.join(root.path, ...parts);
   // follow symlinks: the deepest existing part must still be inside the folder
-  const realRoot = await fsp.realpath(root.path);
+  const realRoot = await realRootOf(root);
   let probe = abs;
   for (;;) {
     try {
@@ -104,6 +114,63 @@ function register({ ipcMain, guard, getWindow }) {
       if (kind) out.push({ name: d.name, kind });
     }
     return out;
+  });
+
+  // every .excalidraw file below a folder in ONE call (the page used to ask once per folder
+  // and once per file). A folder that cannot be read, or a link that leads outside the
+  // added folder, is skipped; it must not hide all the other canvases.
+  h("fs:scan", async (id, maxDepth, skip) => {
+    const maxD = Number.isInteger(maxDepth) ? Math.max(0, Math.min(maxDepth, 8)) : 4;
+    const skipSet = new Set(Array.isArray(skip) ? skip.map(String) : []);
+    await resolveSafe(id, ""); // unknown folder id: throws
+    const found = [];
+    let level = [{ rel: "", depth: 0 }];
+    while (level.length) {
+      const next = [];
+      await Promise.all(
+        level.map(async ({ rel, depth }) => {
+          let abs;
+          let list;
+          try {
+            abs = await resolveSafe(id, rel);
+            list = await fsp.readdir(abs, { withFileTypes: true });
+          } catch (e) {
+            if (rel === "") throw e; // the folder itself is the problem: tell the page
+            return;
+          }
+          await Promise.all(
+            list.map(async (d) => {
+              const childRel = rel ? `${rel}/${d.name}` : d.name;
+              let kind = d.isDirectory() ? "directory" : d.isFile() ? "file" : null;
+              if (d.isSymbolicLink()) {
+                try {
+                  await resolveSafe(id, childRel); // stays inside the folder?
+                  const st = await fsp.stat(path.join(abs, d.name));
+                  kind = st.isDirectory() ? "directory" : st.isFile() ? "file" : null;
+                } catch {
+                  return;
+                }
+              }
+              if (kind === "directory") {
+                if (depth < maxD && !d.name.startsWith(".") && !skipSet.has(d.name)) {
+                  next.push({ rel: childRel, depth: depth + 1 });
+                }
+                return;
+              }
+              if (kind !== "file" || !/\.excalidraw$/i.test(d.name)) return;
+              try {
+                const st = await fsp.stat(path.join(abs, d.name));
+                found.push({ rel: childRel, name: d.name, dir: rel, size: st.size, mtimeMs: st.mtimeMs });
+              } catch {
+                // vanished while scanning
+              }
+            }),
+          );
+        }),
+      );
+      level = next;
+    }
+    return found;
   });
 
   h("fs:stat", async (id, rel) => {

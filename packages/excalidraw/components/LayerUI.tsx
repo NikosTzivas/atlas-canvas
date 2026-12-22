@@ -4,6 +4,7 @@ import React from "react";
 import {
   CLASSES,
   DEFAULT_SIDEBAR,
+  PROJECTS_SIDEBAR_TAB,
   TOOL_TYPE,
   arrayToMap,
   capitalizeString,
@@ -811,7 +812,7 @@ const LayerUI = ({
                 );
               }
             }}
-            tab={DEFAULT_SIDEBAR.defaultTab}
+            tab={PROJECTS_SIDEBAR_TAB}
           />
         </>
       )}

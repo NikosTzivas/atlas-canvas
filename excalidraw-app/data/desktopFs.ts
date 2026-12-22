@@ -178,6 +178,41 @@ export const desktopFs = () => {
   };
 };
 
+/**
+ * Desktop only: every .excalidraw file below a folder in a single call to the main process.
+ * Returns null when this is not a desktop folder (the caller then walks it the slow way).
+ */
+export const scanDesktopRoot = async (
+  root: unknown,
+  maxDepth: number,
+  skip: string[],
+) => {
+  const b = window.atlas?.fs;
+  if (!b?.scan || !(root instanceof DesktopDirHandle)) {
+    return null;
+  }
+  const found = await b.scan(root.rootId, maxDepth, skip);
+  // one directory handle per folder, shared by the files inside it
+  const dirs = new Map<string, DesktopDirHandle>([["", root]]);
+  const dirFor = (rel: string): DesktopDirHandle => {
+    let d = dirs.get(rel);
+    if (!d) {
+      const i = rel.lastIndexOf("/");
+      d = new DesktopDirHandle(b, root.rootId, rel, rel.slice(i + 1));
+      dirs.set(rel, d);
+    }
+    return d;
+  };
+  return found.map((f) => ({
+    subPath: f.dir,
+    size: f.size,
+    lastModified: f.mtimeMs,
+    handle: new DesktopFileHandle(b, root.rootId, f.rel, f.name),
+    parent: dirFor(f.dir) as unknown as FileSystemDirectoryHandle,
+    name: f.name,
+  }));
+};
+
 /** size + date without reading a (possibly huge) file */
 export const fileMeta = async (handle: FileSystemFileHandle) => {
   if (handle instanceof DesktopFileHandle) {

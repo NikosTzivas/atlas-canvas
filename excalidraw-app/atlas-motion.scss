@@ -6,7 +6,7 @@
 @keyframes app-slide-left { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @keyframes app-slide-right { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @keyframes app-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes app-toast-in { from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes app-toast-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes app-ripple { from { transform: scale(0); opacity: 0.38; } to { transform: scale(1); opacity: 0; } }
 @keyframes app-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 @keyframes app-tab-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

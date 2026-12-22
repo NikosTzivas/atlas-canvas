@@ -33,11 +33,12 @@
       box-shadow: none;
     }
 
-    // slide in / out
-    animation: sidebar-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    // slide in / out: a soft ease-out on the way in (fast start, long calm end),
+    // a quick ease-in on the way out. Only transform and opacity move.
+    animation: sidebar-in 0.36s cubic-bezier(0.16, 1, 0.3, 1);
     &.sidebar--closing {
       pointer-events: none;
-      animation: sidebar-out 0.2s ease-in forwards;
+      animation: sidebar-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
     @media (prefers-reduced-motion: reduce) {
       animation: none;
@@ -57,12 +58,12 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 1rem 0.75rem;
+    padding: 0.5rem 0.625rem;
     position: relative;
 
     &::after {
       content: "";
-      width: calc(100% - 1.5rem);
+      width: calc(100% - 1.25rem);
       height: 1px;
       background: var(--sidebar-border-color);
       position: absolute;
@@ -81,13 +82,13 @@
       --button-bg: transparent;
       border: 0 !important;
 
-      width: var(--lg-button-size);
-      height: var(--lg-button-size);
+      width: 2rem;
+      height: 2rem;
       padding: 0;
 
       svg {
-        width: var(--lg-icon-size);
-        height: var(--lg-icon-size);
+        width: 1.125rem;
+        height: 1.125rem;
       }
 
       &:hover {
@@ -109,7 +110,7 @@
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
-    padding: 1rem 0;
+    padding: 0.625rem 0 0;
 
     [role="tabpanel"] {
       flex: 1;
@@ -134,7 +135,7 @@
 
   .sidebar-tabs-root > .sidebar__header {
     padding-top: 0;
-    padding-bottom: 1rem;
+    padding-bottom: 0.625rem;
   }
 
   .sidebar-tab-trigger {
@@ -175,10 +176,14 @@
       border-radius: 0.625rem;
 
       .sidebar-tab-trigger {
-        height: var(--lg-button-size);
-        width: var(--lg-button-size);
+        height: 2rem;
+        width: 2rem;
 
         border: none;
+        svg {
+          width: 1.125rem;
+          height: 1.125rem;
+        }
       }
     }
   }
@@ -186,13 +191,21 @@
 
 @keyframes sidebar-in {
   from {
-    transform: translateX(32px);
+    transform: translateX(28px);
     opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }
 @keyframes sidebar-out {
+  from {
+    transform: none;
+    opacity: 1;
+  }
   to {
-    transform: translateX(32px);
+    transform: translateX(28px);
     opacity: 0;
   }
 }

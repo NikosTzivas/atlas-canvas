@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("atlas", {
     removeRoot: (id) => call("fs:removeRoot", id),
     readdir: (id, rel) => call("fs:readdir", id, rel),
     stat: (id, rel) => call("fs:stat", id, rel),
+    scan: (id, maxDepth, skip) => call("fs:scan", id, maxDepth, skip),
     touch: (id, rel) => call("fs:touch", id, rel),
     mkdir: (id, rel) => call("fs:mkdir", id, rel),
     remove: (id, rel) => call("fs:remove", id, rel),

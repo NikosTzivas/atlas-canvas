@@ -135,6 +135,9 @@ export const ProjectsPanel = ({
     busyRef.current = true;
     beginBusy();
     setError(null);
+    // show "opening" on the clicked row right away, also while the current canvas is saved
+    setBusyKey(entry.key);
+    let reload = false;
     try {
       const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
       const currentName = excalidrawAPI.getAppState().fileHandle?.name;
@@ -145,7 +148,6 @@ export const ProjectsPanel = ({
           return;
         }
       }
-      setBusyKey(entry.key);
       const before = excalidrawAPI.getAppState();
       const wasOpen = before.openSidebar;
       const wasDocked = before.defaultSidebarDockedPreference;
@@ -189,13 +191,17 @@ export const ProjectsPanel = ({
           await removeJournal(entry.parent, entry.name); // already merged
         }
       }
-      await refreshAll();
+      reload = true;
     } catch (e: any) {
       setError(e?.message || tr("The file could not be opened"));
     } finally {
       endBusy();
       setBusyKey(null);
       busyRef.current = false;
+      if (reload) {
+        // the canvas is open: refresh the list in the background, it must not keep the rows disabled
+        void refreshAll();
+      }
     }
   };
 

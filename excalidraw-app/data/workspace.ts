@@ -6,7 +6,7 @@
  */
 import { createStore, del, get, set } from "idb-keyval";
 
-import { desktopFs, fileMeta } from "./desktopFs";
+import { desktopFs, fileMeta, scanDesktopRoot } from "./desktopFs";
 
 const store = createStore("atlas-workspace-db", "atlas-workspace-store");
 const DIRS_KEY = "workspaceDirs";
@@ -113,6 +113,21 @@ export const listProjects = async (
   rootIndex: number,
 ): Promise<ProjectEntry[]> => {
   const entries: ProjectEntry[] = [];
+  // desktop: the main process lists everything in one go and skips unreadable folders
+  const fast = await scanDesktopRoot(root, MAX_DEPTH, [...SKIP_DIRS]);
+  if (fast) {
+    return fast
+      .map((f) => ({
+        key: `${rootIndex}/${f.subPath ? `${f.subPath}/` : ""}${f.name}`,
+        name: f.name,
+        subPath: f.subPath,
+        size: f.size,
+        lastModified: f.lastModified,
+        handle: f.handle as unknown as FileSystemFileHandle,
+        parent: f.parent,
+      }))
+      .sort((a, b) => b.lastModified - a.lastModified);
+  }
   const walk = async (
     dir: FileSystemDirectoryHandle,
     subPath: string,

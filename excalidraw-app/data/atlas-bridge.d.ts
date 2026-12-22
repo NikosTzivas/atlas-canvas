@@ -30,6 +30,13 @@ interface AtlasBridge {
     pick(): Promise<{ id: string; name: string; path: string } | null>;
     removeRoot(id: string): Promise<boolean>;
     readdir(id: string, rel: string): Promise<{ name: string; kind: "file" | "directory" }[]>;
+    scan(
+      id: string,
+      maxDepth?: number,
+      skip?: string[],
+    ): Promise<
+      { rel: string; name: string; dir: string; size: number; mtimeMs: number }[]
+    >;
     stat(
       id: string,
       rel: string,

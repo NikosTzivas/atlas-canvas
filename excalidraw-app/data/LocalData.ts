@@ -14,6 +14,7 @@ import { clearAppStateForLocalStorage } from "@excalidraw/excalidraw/appState";
 import {
   CANVAS_SEARCH_TAB,
   DEFAULT_SIDEBAR,
+  PROJECTS_SIDEBAR_TAB,
   debounce,
 } from "@excalidraw/common";
 import {
@@ -85,6 +86,15 @@ const saveDataStateToLocalStorage = (
       _appState.openSidebar.tab === CANVAS_SEARCH_TAB
     ) {
       _appState.openSidebar = null;
+    } else if (
+      _appState.openSidebar?.name === DEFAULT_SIDEBAR.name &&
+      _appState.openSidebar.tab !== PROJECTS_SIDEBAR_TAB
+    ) {
+      // the sidebar always comes back on the folders tab
+      _appState.openSidebar = {
+        name: DEFAULT_SIDEBAR.name,
+        tab: PROJECTS_SIDEBAR_TAB,
+      };
     }
 
     localStorage.setItem(

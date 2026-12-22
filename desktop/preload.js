@@ -30,6 +30,12 @@ contextBridge.exposeInMainWorld("atlas", {
     config: (c) => call("backup:config", c),
     run: (all) => call("backup:run", all === true),
   },
-  reminders: { sync: (list) => call("reminders:sync", list) },
-  board: { load: () => call("board:load"), save: (json) => call("board:save", json) },
+  reminders: { sync: (list, board, label) => call("reminders:sync", list, board, label) },
+  board: {
+    load: (id) => call("board:load", id),
+    save: (json, id) => call("board:save", json, id),
+    index: () => call("board:index"),
+    saveIndex: (json) => call("board:saveIndex", json),
+    remove: (id) => call("board:remove", id),
+  },
 });

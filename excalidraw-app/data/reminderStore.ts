@@ -37,34 +37,121 @@ export const collectReminders = (
     })
     .sort((a, b) => a.at - b.at);
 
-const LS_KEY = "atlas-reminder-board";
+export type BoardMeta = { id: string; name: string };
+export type BoardIndex = { boards: BoardMeta[]; active: string };
 
-export const loadBoard = async (): Promise<string | null> => {
+/** the original canvas keeps its id (and its file), so nothing is lost when upgrading */
+export const MAIN_BOARD = "main";
+export const DEFAULT_BOARD_NAME = "Reminders";
+
+const lsKey = (id: string) =>
+  id === MAIN_BOARD ? "atlas-reminder-board" : `atlas-reminder-board:${id}`;
+const LS_INDEX = "atlas-reminder-boards";
+
+export const newBoardId = () =>
+  `b${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`.replace(
+    /[^a-z0-9]/g,
+    "",
+  );
+
+export const loadBoard = async (id: string = MAIN_BOARD): Promise<string | null> => {
   if (window.atlas) {
-    return window.atlas.board.load();
+    return window.atlas.board.load(id);
   }
   try {
-    return localStorage.getItem(LS_KEY);
+    return localStorage.getItem(lsKey(id));
   } catch {
     return null;
   }
 };
 
-export const saveBoard = async (json: string) => {
+export const saveBoard = async (json: string, id: string = MAIN_BOARD) => {
   if (window.atlas) {
-    await window.atlas.board.save(json);
+    await window.atlas.board.save(json, id);
     return;
   }
   try {
-    localStorage.setItem(LS_KEY, json);
+    localStorage.setItem(lsKey(id), json);
   } catch {
     // storage full / unavailable
   }
 };
 
-export const syncReminders = async (list: ReminderItem[]) => {
+export const removeBoard = async (id: string) => {
+  if (window.atlas) {
+    await window.atlas.board.remove(id);
+    return;
+  }
   try {
-    await window.atlas?.reminders.sync(list);
+    localStorage.removeItem(lsKey(id));
+  } catch {
+    // ignore
+  }
+};
+
+const defaultIndex = (): BoardIndex => ({
+  boards: [{ id: MAIN_BOARD, name: DEFAULT_BOARD_NAME }],
+  active: MAIN_BOARD,
+});
+
+/** list of reminder canvases; a missing or broken index means "just the original canvas" */
+export const loadIndex = async (): Promise<BoardIndex> => {
+  let raw: string | null = null;
+  try {
+    raw = window.atlas ? await window.atlas.board.index() : localStorage.getItem(LS_INDEX);
+  } catch {
+    raw = null;
+  }
+  try {
+    const d = raw ? JSON.parse(raw) : null;
+    const boards: BoardMeta[] = (Array.isArray(d?.boards) ? d.boards : [])
+      .filter((b: any) => b && typeof b.id === "string" && /^[a-z0-9-]{1,40}$/.test(b.id))
+      .map((b: any) => ({ id: b.id, name: String(b.name || DEFAULT_BOARD_NAME).slice(0, 40) }));
+    if (!boards.length) {
+      return defaultIndex();
+    }
+    const active = boards.some((b) => b.id === d.active) ? d.active : boards[0].id;
+    return { boards, active };
+  } catch {
+    return defaultIndex();
+  }
+};
+
+export const saveIndex = async (index: BoardIndex) => {
+  const json = JSON.stringify(index);
+  try {
+    if (window.atlas) {
+      await window.atlas.board.saveIndex(json);
+    } else {
+      localStorage.setItem(LS_INDEX, json);
+    }
+  } catch (error) {
+    console.warn("saving the canvas list failed", error);
+  }
+};
+
+/** number of reminders inside a saved canvas, for the badge on its tab */
+export const countReminders = (json: string | null): number => {
+  try {
+    const d = json ? JSON.parse(json) : null;
+    return Array.isArray(d?.elements) ? collectReminders(d.elements).length : 0;
+  } catch {
+    return 0;
+  }
+};
+
+/** canvases removed in this session: a late save of one must not bring it back */
+const deletedBoards = new Set<string>();
+export const markBoardDeleted = (id: string) => void deletedBoards.add(id);
+export const isBoardDeleted = (id: string) => deletedBoards.has(id);
+
+export const syncReminders = async (
+  list: ReminderItem[],
+  board: string = MAIN_BOARD,
+  label: string = "",
+) => {
+  try {
+    await window.atlas?.reminders.sync(list, board, label);
   } catch (error) {
     console.warn("reminder sync failed", error);
   }

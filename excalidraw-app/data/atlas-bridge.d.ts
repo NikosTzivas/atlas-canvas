@@ -42,8 +42,14 @@ interface AtlasBridge {
     writeEnd(wid: string): Promise<boolean>;
     writeAbort(wid: string): Promise<boolean>;
   };
-  reminders: { sync(list: ReminderItem[]): Promise<number> };
-  board: { load(): Promise<string | null>; save(json: string): Promise<boolean> };
+  reminders: { sync(list: ReminderItem[], board?: string, label?: string): Promise<number> };
+  board: {
+    load(id?: string): Promise<string | null>;
+    save(json: string, id?: string): Promise<boolean>;
+    index(): Promise<string | null>;
+    saveIndex(json: string): Promise<boolean>;
+    remove(id: string): Promise<boolean>;
+  };
 }
 
 interface BackupStatus {

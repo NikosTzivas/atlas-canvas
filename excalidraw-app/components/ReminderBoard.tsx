@@ -14,14 +14,24 @@ import type { ExcalidrawElement } from "@excalidraw/element/types";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 
 import {
+  DEFAULT_BOARD_NAME,
   collectReminders,
+  countReminders,
   getReminder,
+  isBoardDeleted,
   loadBoard,
+  loadIndex,
+  markBoardDeleted,
+  newBoardId,
+  removeBoard,
   saveBoard,
+  saveIndex,
   syncReminders,
   targetOf,
   textOf,
 } from "../data/reminderStore";
+
+import type { BoardIndex, BoardMeta } from "../data/reminderStore";
 
 import { TelegramSettings } from "./TelegramSettings";
 import { WashLayer } from "./WashLayer";
@@ -354,14 +364,30 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
-const Board = ({ onClose }: { onClose: () => void }) => {
+const Board = ({
+  onClose,
+  boardId,
+  label,
+  onCount,
+}: {
+  onClose: () => void;
+  boardId: string;
+  label: string;
+  onCount: (id: string, n: number) => void;
+}) => {
   useLang();
   const [initial, setInitial] = useState<any | null | undefined>(undefined);
   const saveTimer = useRef<number | undefined>(undefined);
   const latest = useRef<{ e: readonly ExcalidrawElement[]; a: AppState; f: BinaryFiles } | null>(null);
+  const labelRef = useRef(label);
+  labelRef.current = label;
+  const onCountRef = useRef(onCount);
+  onCountRef.current = onCount;
+  // the list last sent to the scheduler (pictures included), re-sent when the canvas is renamed
+  const lastList = useRef<ReminderItem[]>([]);
 
   useEffect(() => {
-    loadBoard().then((json) => {
+    loadBoard(boardId).then((json) => {
       try {
         const d = json ? JSON.parse(json) : null;
         setInitial(
@@ -383,14 +409,22 @@ const Board = ({ onClose }: { onClose: () => void }) => {
   const imageCache = useRef(new Map<string, { key: string; b64: string }>());
   const flush = useCallback(() => {
     const l = latest.current;
-    if (!l) {
+    if (!l || isBoardDeleted(boardId)) {
       return;
     }
     latest.current = null;
-    saveBoard(serializeAsJSON(l.e, l.a, l.f, "local"));
+    saveBoard(serializeAsJSON(l.e, l.a, l.f, "local"), boardId);
     const list = collectReminders(l.e);
+    onCountRef.current(boardId, list.length);
+    const push = (items: ReminderItem[]) => {
+      if (isBoardDeleted(boardId)) {
+        return;
+      }
+      lastList.current = items;
+      syncReminders(items, boardId, labelRef.current);
+    };
     if (!list.some((r) => r.withImage)) {
-      syncReminders(list);
+      push(list);
       return;
     }
     // reminders with a picture: render the box content, then sync again with the images
@@ -422,10 +456,15 @@ const Board = ({ onClose }: { onClose: () => void }) => {
           }
         }),
       );
-      syncReminders(withPics);
+      push(withPics);
     })();
-  }, []);
+  }, [boardId]);
   useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+  useEffect(() => {
+    if (lastList.current.length) {
+      syncReminders(lastList.current, boardId, label);
+    }
+  }, [label, boardId]);
   useEffect(() => {
     window.addEventListener("beforeunload", flush);
     return () => {
@@ -464,9 +503,178 @@ const Board = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
-export const ReminderBoard = ({ onClose }: { onClose: () => void }) => (
-  <div className="reminder-board">
-    <WashLayer />
-    <Board onClose={onClose} />
-  </div>
-);
+const shownName = (b: BoardMeta) => (b.name === DEFAULT_BOARD_NAME ? tr("Reminders") : b.name);
+
+const Tabs = ({
+  index,
+  counts,
+  onSwitch,
+  onAdd,
+  onRename,
+  onDelete,
+}: {
+  index: BoardIndex;
+  counts: Record<string, number>;
+  onSwitch: (id: string) => void;
+  onAdd: () => void;
+  onRename: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
+}) => {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!confirmId) {
+      return;
+    }
+    const t = window.setTimeout(() => setConfirmId(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [confirmId]);
+
+  const startEdit = (b: BoardMeta) => {
+    setDraft(shownName(b));
+    setEditing(b.id);
+  };
+  const commit = () => {
+    const b = index.boards.find((x) => x.id === editing);
+    const name = draft.trim().slice(0, 40);
+    if (b && name && name !== shownName(b)) {
+      onRename(b.id, name);
+    }
+    setEditing(null);
+  };
+  const active = index.boards.find((b) => b.id === index.active);
+
+  return (
+    <div className="rb-tabs">
+      {index.boards.map((b) =>
+        editing === b.id ? (
+          <input
+            key={b.id}
+            className="rb-tab-input"
+            autoFocus
+            value={draft}
+            maxLength={40}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                commit();
+              } else if (e.key === "Escape") {
+                setEditing(null);
+              }
+            }}
+          />
+        ) : (
+          <button
+            key={b.id}
+            type="button"
+            className={`rb-tab ${b.id === index.active ? "active" : ""}`}
+            onClick={() => onSwitch(b.id)}
+            onDoubleClick={() => startEdit(b)}
+            title={tr("Double-click to rename")}
+          >
+            <span className="rb-tab-name">{shownName(b)}</span>
+            {counts[b.id] ? <span className="rb-tab-n">{counts[b.id]}</span> : null}
+          </button>
+        ),
+      )}
+      <button type="button" className="rb-tab add" title={tr("New canvas")} onClick={onAdd}>
+        <svg className="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+      <span className="rb-tabs-gap" />
+      {active && (
+        <>
+          <button type="button" className="rb-tab-act" onClick={() => startEdit(active)}>
+            {tr("Rename")}
+          </button>
+          <button
+            type="button"
+            className={`rb-tab-act danger ${confirmId === active.id ? "armed" : ""}`}
+            onClick={() => (confirmId === active.id ? (setConfirmId(null), onDelete(active.id)) : setConfirmId(active.id))}
+          >
+            {confirmId === active.id ? tr("Click again to delete") : tr("Delete canvas")}
+          </button>
+        </>
+      )}
+    </div>
+  );
+};
+
+export const ReminderBoard = ({ onClose }: { onClose: () => void }) => {
+  useLang();
+  const [index, setIndex] = useState<BoardIndex | null>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let alive = true;
+    loadIndex().then(async (idx) => {
+      if (!alive) {
+        return;
+      }
+      setIndex(idx);
+      const entries = await Promise.all(
+        idx.boards.map(async (b) => [b.id, countReminders(await loadBoard(b.id))] as const),
+      );
+      if (alive) {
+        setCounts((c) => ({ ...Object.fromEntries(entries), ...c }));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const update = (next: BoardIndex) => {
+    setIndex(next);
+    saveIndex(next);
+  };
+  const onCount = useCallback((id: string, n: number) => setCounts((c) => (c[id] === n ? c : { ...c, [id]: n })), []);
+
+  if (!index) {
+    return (
+      <div className="reminder-board">
+        <WashLayer />
+      </div>
+    );
+  }
+  const active = index.boards.find((b) => b.id === index.active) ?? index.boards[0];
+
+  const add = () => {
+    const board: BoardMeta = { id: newBoardId(), name: `${tr("Canvas")} ${index.boards.length + 1}` };
+    update({ boards: [...index.boards, board], active: board.id });
+  };
+  const rename = (id: string, name: string) =>
+    update({ ...index, boards: index.boards.map((b) => (b.id === id ? { ...b, name } : b)) });
+  const remove = (id: string) => {
+    markBoardDeleted(id);
+    const at = index.boards.findIndex((b) => b.id === id);
+    let boards = index.boards.filter((b) => b.id !== id);
+    if (!boards.length) {
+      boards = [{ id: newBoardId(), name: DEFAULT_BOARD_NAME }];
+    }
+    const active = index.active === id ? boards[Math.min(at, boards.length - 1)].id : index.active;
+    update({ boards, active });
+    removeBoard(id);
+    syncReminders([], id);
+    setCounts((c) => {
+      const { [id]: _gone, ...rest } = c;
+      return rest;
+    });
+  };
+
+  return (
+    <div className="reminder-board">
+      <WashLayer />
+      <Board key={active.id} boardId={active.id} label={active.name} onCount={onCount} onClose={onClose} />
+      <Tabs
+        index={{ ...index, active: active.id }}
+        counts={counts}
+        onSwitch={(id) => update({ ...index, active: id })}
+        onAdd={add}
+        onRename={rename}
+        onDelete={remove}
+      />
+    </div>
+  );
+};

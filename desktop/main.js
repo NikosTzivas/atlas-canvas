@@ -170,19 +170,47 @@ app.whenReady().then(() => {
   ipcMain.handle("backup:remove", guard((p) => backup.removeSource(String(p))));
   ipcMain.handle("backup:config", guard((c) => backup.setConfig(c || {})));
   ipcMain.handle("backup:run", guard((all) => backup.runNow({ all: all === true })));
-  ipcMain.handle("reminders:sync", guard((list) => reminders.sync(list)));
-  ipcMain.handle("board:load", guard(() => {
+  ipcMain.handle("reminders:sync", guard((list, board, label) => reminders.sync(list, board, label)));
+  // reminder canvases: "main" is the original file, every other canvas has its own file
+  const boardsDir = () => path.join(app.getPath("userData"), "reminder-boards");
+  const boardId = (id) => {
+    const v = id === undefined || id === null ? "main" : id;
+    if (typeof v !== "string" || !/^[a-z0-9-]{1,40}$/.test(v)) throw new Error("bad board id");
+    return v;
+  };
+  const boardPath = (id) => (id === "main" ? boardFile() : path.join(boardsDir(), id + ".json"));
+  const indexPath = () => path.join(boardsDir(), "index.json");
+  const writeAtomic = (file, text) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = file + ".tmp";
+    fs.writeFileSync(tmp, text);
+    fs.renameSync(tmp, file);
+  };
+  const readOrNull = (file) => {
     try {
-      return fs.readFileSync(boardFile(), "utf8");
+      return fs.readFileSync(file, "utf8");
     } catch {
       return null;
     }
-  }));
-  ipcMain.handle("board:save", guard((json) => {
+  };
+  ipcMain.handle("board:load", guard((id) => readOrNull(boardPath(boardId(id)))));
+  ipcMain.handle("board:save", guard((json, id) => {
     if (typeof json !== "string") throw new Error("bad data");
-    const tmp = boardFile() + ".tmp";
-    fs.writeFileSync(tmp, json);
-    fs.renameSync(tmp, boardFile());
+    writeAtomic(boardPath(boardId(id)), json);
+    return true;
+  }));
+  ipcMain.handle("board:index", guard(() => readOrNull(indexPath())));
+  ipcMain.handle("board:saveIndex", guard((json) => {
+    if (typeof json !== "string" || json.length > 100000) throw new Error("bad data");
+    writeAtomic(indexPath(), json);
+    return true;
+  }));
+  ipcMain.handle("board:remove", guard((id) => {
+    try {
+      fs.unlinkSync(boardPath(boardId(id)));
+    } catch {
+      // already gone
+    }
     return true;
   }));
 

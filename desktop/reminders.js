@@ -23,8 +23,14 @@ function persist() {
   fs.writeFileSync(file(), JSON.stringify({ items }));
 }
 
-// the page sends the full list whenever the board changes
-function sync(list) {
+// each reminder canvas ("board") sends its own full list whenever it changes;
+// only the items of that board are replaced, the other boards stay untouched
+const boardOf = (i) => i.board || "main";
+function sync(list, board, label) {
+  const b = typeof board === "string" && /^[a-z0-9-]{1,40}$/.test(board) ? board : "main";
+  const name = typeof label === "string" ? label.slice(0, 60) : "";
+  const keep = items.filter((i) => boardOf(i) !== b);
+  const mine = items.filter((i) => boardOf(i) === b);
   const next = [];
   for (const r of Array.isArray(list) ? list : []) {
     if (!r || typeof r.id !== "string" || !Number.isFinite(r.at)) continue;
@@ -33,13 +39,16 @@ function sync(list) {
     // optional picture of the box (base64 PNG, max ~6 MB)
     const image =
       r.withImage && typeof r.image === "string" && r.image.length < 8_000_000 ? r.image : "";
-    const old = items.find((i) => i.id === r.id);
-    if (old && old.origAt === r.at && old.repeat === repeat) next.push({ ...old, text, image });
-    else next.push({ id: r.id, text, repeat, image, origAt: r.at, at: r.at, done: false });
+    const old = mine.find((i) => i.id === r.id);
+    if (old && old.origAt === r.at && old.repeat === repeat) {
+      next.push({ ...old, text, image, board: b, label: name });
+    } else {
+      next.push({ id: r.id, text, repeat, image, origAt: r.at, at: r.at, done: false, board: b, label: name });
+    }
   }
-  items = next;
+  items = keep.concat(next);
   persist();
-  return items.length;
+  return next.length;
 }
 
 function nextAt(item, now) {
@@ -58,7 +67,9 @@ async function tick() {
       if (item.done || item.at > now) continue;
       const late = now - item.at > 2 * 60 * 1000;
       try {
-        const msg = `⏰ ${late ? "(καθυστερημένο) " : ""}${item.text}`;
+        // the default canvas sends plain messages; other canvases say where the reminder comes from
+        const tag = item.label && item.label !== "Reminders" ? `[${item.label}] ` : "";
+        const msg = `⏰ ${late ? "(καθυστερημένο) " : ""}${tag}${item.text}`;
         if (item.image) await telegram.sendImage(Buffer.from(item.image, "base64"), msg.slice(0, 900));
         else await telegram.sendMessage(msg);
       } catch {

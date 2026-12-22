@@ -1353,6 +1353,29 @@ export const restoreAppState = (
     nextAppState.boxSelectionMode = boxSelectionMode;
   }
 
+  // bookmarks come from a file: keep only well-formed ones
+  nextAppState.atlasBookmarks = (
+    Array.isArray(nextAppState.atlasBookmarks) ? nextAppState.atlasBookmarks : []
+  )
+    .filter(
+      (b: any) =>
+        b &&
+        typeof b.id === "string" &&
+        typeof b.name === "string" &&
+        Number.isFinite(b.scrollX) &&
+        Number.isFinite(b.scrollY) &&
+        Number.isFinite(b.zoom) &&
+        b.zoom > 0,
+    )
+    .slice(0, 200)
+    .map((b: any) => ({
+      id: b.id.slice(0, 40),
+      name: b.name.slice(0, 80),
+      scrollX: b.scrollX,
+      scrollY: b.scrollY,
+      zoom: b.zoom,
+    }));
+
   // drop malformed persisted custom top picks (imported data is untrusted)
   nextAppState.colorTopPicks = {
     elementStroke: restoreColorTopPicksList(

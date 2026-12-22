@@ -194,6 +194,7 @@ export const getDefaultAppState = (
     croppingElementId: null,
     searchMatches: null,
     lockedMultiSelections: {},
+    atlasBookmarks: [],
     activeLockedId: null,
     bindMode: "orbit",
     boxSelectionMode: "contain",
@@ -349,6 +350,8 @@ const APP_STATE_STORAGE_CONF = (<
   croppingElementId: { browser: false, export: false, server: false },
   searchMatches: { browser: false, export: false, server: false },
   lockedMultiSelections: { browser: true, export: true, server: true },
+  // saved views of the canvas: they travel inside the .excalidraw file
+  atlasBookmarks: { browser: false, export: true, server: false },
   activeLockedId: { browser: false, export: false, server: false },
   bindMode: { browser: true, export: false, server: false },
   colorTopPicks: { browser: true, export: false, server: false },

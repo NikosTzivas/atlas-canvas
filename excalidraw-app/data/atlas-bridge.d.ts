@@ -71,7 +71,7 @@ interface BackupStatus {
   nextRun: number;
 }
 
-type ReminderRepeat = "none" | "daily" | "weekly";
+type ReminderRepeat = "none" | "daily" | "weekly" | "spaced";
 interface ReminderItem {
   id: string;
   text: string;

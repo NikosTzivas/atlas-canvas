@@ -7,6 +7,21 @@ export type Lang = "el" | "en";
  * Greek is looked up in EL; a missing entry simply shows the English text.
  */
 export const EL: Record<string, string> = {
+  // project galaxy, bookmarks, spaced review
+  "This canvas": "Αυτός ο καμβάς",
+  "Whole project": "Όλο το project",
+  "Reading your canvases…": "Διαβάζω τους καμβάδες σου…",
+  "No canvases found": "Δεν βρέθηκαν καμβάδες",
+  "Add a folder in the Projects panel first.": "Πρόσθεσε πρώτα έναν φάκελο στο πάνελ Projects.",
+  "Open canvas": "Άνοιγμα καμβά",
+  "Every canvas is a solar system: the sun is the canvas, its planets orbit around it · click one and press Open canvas · Esc to close": "Κάθε καμβάς είναι ηλιακό σύστημα: ο ήλιος είναι ο καμβάς, γύρω του γυρνούν οι πλανήτες του · κλικ σε έναν και πάτα Άνοιγμα καμβά · Esc για κλείσιμο",
+  "Bookmarks": "Σελιδοδείκτες",
+  "Bookmark this view": "Σελιδοδείκτης σε αυτή την προβολή",
+  "Name (optional)": "Όνομα (προαιρετικό)",
+  "Move to the part of the canvas you want to return to, then bookmark it. Alt+1 … Alt+9 jump to a bookmark.": "Πήγαινε στο σημείο του καμβά που θες να ξαναβρίσκεις και βάλε σελιδοδείκτη. Alt+1 … Alt+9 πηγαίνουν σε σελιδοδείκτη.",
+  "Click to go there · double-click to rename": "Κλικ για μετάβαση · διπλό κλικ για μετονομασία",
+  "Set to the current view": "Ορισμός στην τρέχουσα προβολή",
+  "spaced review (days 1, 3, 7, 21)": "επανάληψη με διαστήματα (μέρες 1, 3, 7, 21)",
   "Backups": "Backups",
   "Backups to Telegram": "Backups στο Telegram",
   "Backups need the desktop app.": "Τα backups θέλουν την desktop εφαρμογή.",

@@ -27,6 +27,8 @@ import {
   removeBoard,
   saveBoard,
   saveIndex,
+  SPACED_DAYS,
+  spacedNext,
   syncReminders,
   targetOf,
   textOf,
@@ -345,6 +347,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
                   <option value="none">{tr("once")}</option>
                   <option value="daily">{tr("every day")}</option>
                   <option value="weekly">{tr("every week")}</option>
+                  <option value="spaced">{tr("spaced review (days 1, 3, 7, 21)")}</option>
                 </select>
               </label>
               <label className="rb-check">
@@ -387,14 +390,20 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
           {reminders.length === 0 && <div className="rb-hint">{tr("None yet.")}</div>}
           <ul className="rb-list">
             {reminders.map((r) => {
-              const past = r.at < Date.now() && r.repeat === "none";
+              const sp = r.repeat === "spaced" ? spacedNext(r.at) : null;
+              const past = r.repeat === "spaced" ? !sp : r.at < Date.now() && r.repeat === "none";
+              const dueAt = sp ? sp.at : r.at;
               return (
                 <li key={r.id} className={past ? "is-past" : ""}>
                   <button type="button" className="rb-item" onClick={() => goTo(r.id)}>
                     <span className="rb-text">{r.text}</span>
                     <span className="rb-when">
-                      {fmt(r.at)} · {past ? tr("sent") : relative(r.at)}
-                      {r.repeat !== "none" ? (r.repeat === "daily" ? ` · ↻ ${tr("day")}` : ` · ↻ ${tr("wk")}`) : ""}
+                      {fmt(dueAt)} · {past ? tr("sent") : relative(dueAt)}
+                      {r.repeat === "spaced"
+                        ? ` · 🔁 ${sp ? sp.n : SPACED_DAYS.length}/${SPACED_DAYS.length}`
+                        : r.repeat !== "none"
+                        ? r.repeat === "daily" ? ` · ↻ ${tr("day")}` : ` · ↻ ${tr("wk")}`
+                        : ""}
                       {r.withImage ? ` · ${tr("img")}` : ""}
                     </span>
                   </button>

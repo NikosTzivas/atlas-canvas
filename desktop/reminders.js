@@ -7,6 +7,8 @@ const telegram = require("./telegram");
 
 const file = () => path.join(app.getPath("userData"), "reminders.json");
 const DAY = 86400000;
+// spaced repetition: the first message, then these many days after it
+const SPACED_DAYS = [0, 1, 3, 7, 21];
 let items = [];
 let timer = null;
 let busy = false;
@@ -34,7 +36,7 @@ function sync(list, board, label) {
   const next = [];
   for (const r of Array.isArray(list) ? list : []) {
     if (!r || typeof r.id !== "string" || !Number.isFinite(r.at)) continue;
-    const repeat = r.repeat === "daily" || r.repeat === "weekly" ? r.repeat : "none";
+    const repeat = r.repeat === "daily" || r.repeat === "weekly" || r.repeat === "spaced" ? r.repeat : "none";
     const text = String(r.text || "Reminder").slice(0, 500);
     const body = typeof r.body === "string" ? r.body.slice(0, 3000) : "";
     const original = r.original !== false;
@@ -45,7 +47,7 @@ function sync(list, board, label) {
     if (old && old.origAt === r.at && old.repeat === repeat) {
       next.push({ ...old, text, body, original, image, board: b, label: name });
     } else {
-      next.push({ id: r.id, text, body, original, repeat, image, origAt: r.at, at: r.at, done: false, board: b, label: name });
+      next.push({ id: r.id, text, body, original, repeat, image, origAt: r.at, at: r.at, step: 0, done: false, board: b, label: name });
     }
   }
   items = keep.concat(next);
@@ -60,6 +62,18 @@ function nextAt(item, now) {
   return at;
 }
 
+// next review of a spaced reminder; reviews that are already in the past are skipped
+function advanceSpaced(item, now) {
+  let step = (item.step || 0) + 1;
+  while (step < SPACED_DAYS.length && item.origAt + SPACED_DAYS[step] * DAY <= now) step++;
+  if (step >= SPACED_DAYS.length) {
+    item.done = true;
+  } else {
+    item.step = step;
+    item.at = item.origAt + SPACED_DAYS[step] * DAY;
+  }
+}
+
 async function tick() {
   if (busy) return;
   busy = true;
@@ -71,7 +85,8 @@ async function tick() {
       try {
         // the default canvas sends plain messages; other canvases say where the reminder comes from
         const tag = item.label && item.label !== "Reminders" ? `[${item.label}] ` : "";
-        const head = `⏰ ${late ? "(καθυστερημένο) " : ""}${tag}${item.text}`;
+        const rev = item.repeat === "spaced" ? `🔁 ${(item.step || 0) + 1}/${SPACED_DAYS.length} ` : "";
+        const head = `⏰ ${late ? "(καθυστερημένο) " : ""}${rev}${tag}${item.text}`;
         const full = item.body ? `${head}\n${item.body}` : head;
         if (item.image) {
           // a caption holds ~1000 characters: a longer message goes out as text after the picture
@@ -87,6 +102,7 @@ async function tick() {
         break; // no network / not configured: try again on the next tick
       }
       if (item.repeat === "none") item.done = true;
+      else if (item.repeat === "spaced") advanceSpaced(item, now);
       else item.at = nextAt(item, now);
       persist();
     }
@@ -105,4 +121,4 @@ function stop() {
   clearInterval(timer);
 }
 
-module.exports = { start, stop, sync };
+module.exports = { start, stop, sync, _advanceSpaced: advanceSpaced };

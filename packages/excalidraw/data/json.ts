@@ -140,12 +140,19 @@ let lastSavedSceneVersion: number | null = null;
 /** remembers the scene as "saved" (after opening or saving it to a file) */
 export const markSceneSaved = (elements: readonly ExcalidrawElement[]) => {
   lastSavedSceneVersion = getSceneVersion(elements);
+  forcedDirty = false;
+};
+
+/** something that is saved in the file but is not an element changed (e.g. the bookmarks) */
+let forcedDirty = false;
+export const markSceneDirty = () => {
+  forcedDirty = true;
 };
 
 /** whether the scene changed since it was last opened or saved to a file */
 export const isSceneDirty = (elements: readonly ExcalidrawElement[]) =>
   lastSavedSceneVersion !== null &&
-  getSceneVersion(elements) !== lastSavedSceneVersion;
+  (forcedDirty || getSceneVersion(elements) !== lastSavedSceneVersion);
 
 export const saveAsJSON = async ({
   data,

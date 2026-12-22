@@ -11,12 +11,26 @@ export type ReminderData = {
   body: string;
 };
 
+/** spaced repetition: the first message, then these many days after it */
+export const SPACED_DAYS = [0, 1, 3, 7, 21];
+
+/** when a spaced reminder fires next (null = all reviews are done) */
+export const spacedNext = (at: number, now = Date.now()): { at: number; n: number } | null => {
+  for (let n = 0; n < SPACED_DAYS.length; n++) {
+    const t = at + SPACED_DAYS[n] * 86400000;
+    if (t > now) {
+      return { at: t, n: n + 1 };
+    }
+  }
+  return null;
+};
+
 export const getReminder = (el: ExcalidrawElement): ReminderData | null => {
   const r = (el.customData as any)?.reminder;
   return r && Number.isFinite(r.at)
     ? {
         at: r.at,
-        repeat: r.repeat === "daily" || r.repeat === "weekly" ? r.repeat : "none",
+        repeat: r.repeat === "daily" || r.repeat === "weekly" || r.repeat === "spaced" ? r.repeat : "none",
         withImage: !!r.withImage,
         original: r.original !== false,
         title: typeof r.title === "string" ? r.title.slice(0, 200) : "",

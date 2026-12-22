@@ -21,7 +21,13 @@ import { tr, useLang } from "../../data/i18n";
 
 import { setOcrPaused } from "../../data/ocr";
 
+import { loadProjectGalaxy } from "../../data/projectGalaxy";
+import { requestOpenProject } from "../../data/workspace";
+
 import { placePieceOnCanvas } from "./placePiece";
+
+import type { GalaxyData, Planet } from "../../data/galaxy";
+import type { ProjectGalaxy, SystemInfo } from "../../data/projectGalaxy";
 
 import type { GalaxyEngine, Selection } from "./galaxyScene";
 
@@ -32,6 +38,8 @@ const Icon = ({ d }: { d: string }) => (
     <path d={d} />
   </svg>
 );
+
+const EMPTY_VIEW = { type: "atlas-galaxy", version: 1, planets: [], threads: [] } as const as any;
 
 export type GalaxyLanding = { planetId: string; pieceId: string } | null;
 
@@ -45,6 +53,15 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
   const engineRef = useRef<GalaxyEngine | null>(null);
   const dataRef = useRef(data);
   dataRef.current = data;
+
+  // "canvas" = the planets of the open canvas; "project" = every canvas as a solar system (read only)
+  const [scope, setScope] = useState<"canvas" | "project">("canvas");
+  const [project, setProject] = useState<ProjectGalaxy | null>(null);
+  const [loadingProject, setLoadingProject] = useState(false);
+  const projectRef = useRef<ProjectGalaxy | null>(null);
+  projectRef.current = project;
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -93,6 +110,13 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
             onPieceMoved: (planetId, pieceId, lat, lon) => updatePiece(planetId, pieceId, { lat, lon }),
             onConnect: (a, b) => toggleThread(a, b),
             onOpenPiece: (planetId, pieceId) => {
+              if (scopeRef.current === "project") {
+                const info = projectRef.current?.owner.get(planetId);
+                if (info) {
+                  openCanvas(info);
+                }
+                return;
+              }
               const piece = dataRef.current.planets.find((p) => p.id === planetId)?.pieces.find((x) => x.id === pieceId);
               if (piece && api && placePieceOnCanvas(api, piece)) {
                 close();
@@ -132,9 +156,42 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const openCanvas = (info: SystemInfo) => {
+    requestOpenProject(info.key);
+    api?.toggleSidebar({ name: "default", tab: "projects", force: true });
+    close();
+  };
+
+  const switchScope = (next: "canvas" | "project") => {
+    if (next === scope) {
+      return;
+    }
+    setSel(null);
+    setConnect(false);
+    setNaming(null);
+    setScope(next);
+    if (next === "project" && !project && !loadingProject) {
+      setLoadingProject(true);
+      loadProjectGalaxy()
+        .then(setProject)
+        .catch((e) => setFailed(String(e?.message || e)))
+        .finally(() => setLoadingProject(false));
+    }
+  };
+
+  const view = scope === "project" ? project?.data ?? EMPTY_VIEW : data;
   useEffect(() => {
-    engineRef.current?.setData(data);
-  }, [data, ready]);
+    const engine = engineRef.current;
+    if (!engine) {
+      return;
+    }
+    engine.setReadonly(scope === "project");
+    engine.setData(view);
+  }, [view, ready, scope]);
+  useEffect(() => {
+    // a different galaxy: start from the overview
+    engineRef.current?.flyToGalaxy();
+  }, [scope, project]);
   useEffect(() => {
     engineRef.current?.setSelection(sel);
   }, [sel]);
@@ -163,7 +220,8 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
     return () => window.removeEventListener("keydown", onKey, true);
   }, [focus, connect, naming, close]);
 
-  const planet = sel ? data.planets.find((p) => p.id === sel.planetId) : undefined;
+  const planet: Planet | undefined = sel ? (view as GalaxyData).planets.find((p) => p.id === sel.planetId) : undefined;
+  const sysInfo = scope === "project" && sel ? project?.owner.get(sel.planetId) : undefined;
   const piece = sel?.kind === "piece" ? planet?.pieces.find((x) => x.id === sel.pieceId) : undefined;
   const canvasName = galaxyCanvasName();
 
@@ -189,6 +247,16 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
         </button>
       </div>
 
+      <div className="galaxy__scope" role="tablist">
+        <button type="button" role="tab" aria-selected={scope === "canvas"} className={scope === "canvas" ? "is-on" : ""} onClick={() => switchScope("canvas")}>
+          {tr("This canvas")}
+        </button>
+        <button type="button" role="tab" aria-selected={scope === "project"} className={scope === "project" ? "is-on" : ""} onClick={() => switchScope("project")}>
+          {tr("Whole project")}
+        </button>
+      </div>
+
+      {scope === "canvas" && (
       <div className="galaxy__tools">
         {naming === null ? (
           <button type="button" className="galaxy__btn" onClick={() => setNaming("")}>
@@ -215,10 +283,26 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
           </button>
         )}
       </div>
+      )}
+      {scope === "project" && focus && (
+        <div className="galaxy__tools">
+          <button type="button" className="galaxy__btn" onClick={() => engineRef.current?.flyToGalaxy()}>
+            <Icon d="M15 6l-6 6 6 6" /> {tr("Back to galaxy")}
+          </button>
+        </div>
+      )}
 
       {connect && <div className="galaxy__hint galaxy__hint--top">{tr("Click two planets to join them with a thread. Click the same pair again to remove it.")}</div>}
 
-      {ready && !data.planets.length && (
+      {scope === "project" && loadingProject && <div className="galaxy__empty"><h3>{tr("Reading your canvases…")}</h3></div>}
+      {scope === "project" && !loadingProject && project && !project.data.planets.length && (
+        <div className="galaxy__empty">
+          <h3>{tr("No canvases found")}</h3>
+          <p>{tr("Add a folder in the Projects panel first.")}</p>
+        </div>
+      )}
+
+      {scope === "canvas" && ready && !data.planets.length && (
         <div className="galaxy__empty">
           <h3>{tr("Your galaxy is empty")}</h3>
           <p>{tr("Select something on the canvas, right-click and choose “Move to Planet”. Or create an empty planet first.")}</p>
@@ -232,7 +316,25 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
         </div>
       )}
 
-      {planet && (
+      {planet && scope === "project" && sysInfo && (
+        <aside className="galaxy__panel" key={planet.id}>
+          <h4>{planet.id.startsWith("sun:") ? tr("Canvas") : tr("Planet")}</h4>
+          <p><b>{planet.name}</b></p>
+          {!planet.id.startsWith("sun:") && (
+            <p className="galaxy__muted">{sysInfo.canvas.replace(/\.excalidraw$/i, "")} · {planet.pieces.length} {tr("pieces")}</p>
+          )}
+          {!planet.id.startsWith("sun:") && !focus && (
+            <button type="button" className="galaxy__btn" onClick={() => engineRef.current?.flyToPlanet(planet.id)}>
+              {tr("Enter planet")}
+            </button>
+          )}
+          <button type="button" className="galaxy__btn galaxy__btn--primary" onClick={() => openCanvas(sysInfo)}>
+            {tr("Open canvas")}
+          </button>
+        </aside>
+      )}
+
+      {planet && scope === "canvas" && (
         <aside className="galaxy__panel" key={piece ? piece.id : planet.id}>
           {piece ? (
             <>
@@ -305,7 +407,9 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
       )}
 
       <div className="galaxy__hint">
-        {focus
+        {scope === "project"
+          ? tr("Every canvas is a solar system: the sun is the canvas, its planets orbit around it · click one and press Open canvas · Esc to close")
+          : focus
           ? tr("Drag to turn the planet · scroll to zoom · drag a card to move it · double-click a card to place it on the canvas · Esc to go back")
           : tr("Drag to orbit · scroll to zoom · drag a planet to move it · double-click a planet to enter it · Esc to close")}
       </div>

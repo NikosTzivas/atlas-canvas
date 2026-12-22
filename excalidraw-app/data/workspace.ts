@@ -165,6 +165,20 @@ export const listProjects = async (
   return entries.sort((a, b) => b.lastModified - a.lastModified);
 };
 
+/**
+ * "Open this canvas" requests from other parts of the app (the project galaxy). The Projects panel
+ * may not be mounted yet, so the request waits here until it has its list.
+ */
+let pendingOpen: string | null = null;
+export const requestOpenProject = (key: string) => {
+  pendingOpen = key;
+  window.dispatchEvent(new Event("atlas-open-request"));
+};
+export const peekOpenRequest = () => pendingOpen;
+export const clearOpenRequest = () => {
+  pendingOpen = null;
+};
+
 /** The canvas that is open right now and the folder it lives in (set by the Projects panel). */
 export const activeProject: {
   name: string | null;

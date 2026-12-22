@@ -482,6 +482,14 @@ export interface AppState extends ElementsState {
   // as elements are unlocked, we remove the groupId from the elements
   // and also remove groupId from this map
   lockedMultiSelections: { [groupId: string]: true };
+  /** saved views (position + zoom) of this canvas, stored in the file */
+  atlasBookmarks: {
+    id: string;
+    name: string;
+    scrollX: number;
+    scrollY: number;
+    zoom: number;
+  }[];
   /** user-customized color-picker top picks (pinned via drag & drop from the
    * color picker popup). `null` means no customization (defaults, or
    * host-supplied `topPicks`, are used). Kept per picker. */

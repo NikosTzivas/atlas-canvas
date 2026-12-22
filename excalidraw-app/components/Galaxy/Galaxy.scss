@@ -141,3 +141,39 @@
   }
 }
 .planet-dialog__seg { background: var(--surface-2, #f6f8fa); border-color: var(--line, #e1e6eb); button.is-on { color: var(--accent-ink, #fff); } }
+
+// "This canvas" / "Whole project" switch
+.galaxy__scope {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(20, 24, 34, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  z-index: 3;
+
+  button {
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.72);
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+
+    &:hover {
+      color: #fff;
+    }
+    &.is-on {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+  }
+}

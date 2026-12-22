@@ -14,9 +14,11 @@ import { readJournal, removeJournal } from "../data/journal";
 import {
   activeProject,
   addWorkspace,
+  clearOpenRequest,
   isWorkspaceSupported,
   listProjects,
   loadWorkspaces,
+  peekOpenRequest,
   queryWorkspacePermission,
   removeWorkspace,
   requestWorkspacePermission,
@@ -138,6 +140,7 @@ export const ProjectsPanel = ({
     // show "opening" on the clicked row right away, also while the current canvas is saved
     setBusyKey(entry.key);
     let reload = false;
+    let prevBookmarks: ReturnType<ExcalidrawImperativeAPI["getAppState"]>["atlasBookmarks"] | null = null;
     try {
       const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
       const currentName = excalidrawAPI.getAppState().fileHandle?.name;
@@ -152,7 +155,11 @@ export const ProjectsPanel = ({
       const wasOpen = before.openSidebar;
       const wasDocked = before.defaultSidebarDockedPreference;
       const file = await entry.handle.getFile();
+      // a file without bookmarks must not inherit the ones of the canvas we are leaving
+      prevBookmarks = excalidrawAPI.getAppState().atlasBookmarks;
+      excalidrawAPI.updateScene({ appState: { atlasBookmarks: [] } });
       await excalidrawAPI.openFile(file, entry.handle);
+      prevBookmarks = null; // opened: the new file brought its own
       // loading a scene resets appState: put the sidebar back exactly as it was
       excalidrawAPI.updateScene({
         appState: { defaultSidebarDockedPreference: wasDocked },
@@ -193,6 +200,10 @@ export const ProjectsPanel = ({
       }
       reload = true;
     } catch (e: any) {
+      if (prevBookmarks) {
+        // opening failed: the current canvas stays open and keeps its bookmarks
+        excalidrawAPI.updateScene({ appState: { atlasBookmarks: prevBookmarks } });
+      }
       setError(e?.message || tr("The file could not be opened"));
     } finally {
       endBusy();
@@ -204,6 +215,31 @@ export const ProjectsPanel = ({
       }
     }
   };
+
+  // "open this canvas" asked by the project galaxy (or waiting for this panel to load its list)
+  const [openTick, setOpenTick] = useState(0);
+  useEffect(() => {
+    const on = () => setOpenTick((n) => n + 1);
+    window.addEventListener("atlas-open-request", on);
+    return () => window.removeEventListener("atlas-open-request", on);
+  }, []);
+  useEffect(() => {
+    const key = peekOpenRequest();
+    if (!key || !roots || busyRef.current) {
+      return;
+    }
+    for (const r of roots) {
+      const hit = r.projects.find((p) => p.key === key);
+      if (hit) {
+        clearOpenRequest();
+        void openProject(hit, r.dir);
+        return;
+      }
+    }
+    // the list is loaded and the canvas is not in it (moved or deleted): drop the request
+    clearOpenRequest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roots, openTick]);
 
   if (!isWorkspaceSupported()) {
     return (

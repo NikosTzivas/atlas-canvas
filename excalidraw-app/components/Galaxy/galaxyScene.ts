@@ -177,6 +177,8 @@ export class GalaxyEngine {
   private focus: string | null = null;
   private connectMode = false;
   private connectFirst: string | null = null;
+  /** project view: nothing can be moved, dragged or joined */
+  private readonly_ = false;
   private hoverPlanet: string | null = null;
   private drag:
     | { kind: "planet"; id: string; offset: THREE.Vector3; plane: THREE.Plane; moved: boolean; sx: number; sy: number }
@@ -288,6 +290,10 @@ export class GalaxyEngine {
     this.tweens.push({ t: 0, dur: Math.max(0.001, seconds * this.speed()), step, done });
   }
 
+  setReadonly(on: boolean) {
+    this.readonly_ = on;
+  }
+
   setConnectMode(on: boolean) {
     this.connectMode = on;
     this.connectFirst = null;
@@ -393,7 +399,12 @@ export class GalaxyEngine {
     const toTarget = new THREE.Vector3(0, 0, 0);
     const dir = fromPos.clone().sub(fromTarget).normalize();
     dir.y = Math.max(dir.y, 0.35);
-    const toPos = dir.normalize().multiplyScalar(48);
+    // a project galaxy is much wider than a canvas galaxy: back up until every system fits
+    let reach = 0;
+    for (const o of this.planets.values()) {
+      reach = Math.max(reach, o.group.position.length());
+    }
+    const toPos = dir.normalize().multiplyScalar(Math.min(215, Math.max(48, reach * 1.5)));
     this.cb.onFocus(null);
     this.tween(1.4, (k) => {
       const e = easeInOut(k);
@@ -484,6 +495,14 @@ export class GalaxyEngine {
     ring.rotation.x = Math.PI / 2 - 0.35;
     const label = labelSprite(planet.name);
     label.position.set(0, 2.4, 0);
+    if (planet.id.startsWith("sun:")) {
+      // the sun of a project-galaxy system: bigger, with a strong glow
+      body.scale.setScalar(1.9);
+      halo.scale.setScalar(1.9);
+      (halo.material as THREE.MeshBasicMaterial).opacity = 0.26;
+      ring.scale.setScalar(1.9);
+      label.position.set(0, 4, 0);
+    }
     const sat = new THREE.Group();
     group.add(body, halo, ring, label, sat);
     group.position.set(...planet.pos);
@@ -798,14 +817,16 @@ export class GalaxyEngine {
     this.setPointer(e);
     const card = this.pickCard();
     if (card) {
-      this.drag = { kind: "piece", ...card, moved: false, sx: e.clientX, sy: e.clientY };
-      this.controls.enabled = false;
+      if (!this.readonly_) {
+        this.drag = { kind: "piece", ...card, moved: false, sx: e.clientX, sy: e.clientY };
+        this.controls.enabled = false;
+      }
       this.cb.onSelect({ kind: "piece", ...card });
       return;
     }
     const pid = this.pickPlanet();
     if (pid) {
-      if (this.connectMode) {
+      if (this.connectMode && !this.readonly_) {
         if (!this.connectFirst) {
           this.connectFirst = pid;
           this.refreshRings();
@@ -817,7 +838,7 @@ export class GalaxyEngine {
         return;
       }
       const obj = this.planets.get(pid)!;
-      if (!this.focus) {
+      if (!this.focus && !this.readonly_) {
         const normal = this.camera.getWorldDirection(new THREE.Vector3()).negate();
         const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, obj.group.position);
         const point = this.raycaster.ray.intersectPlane(plane, new THREE.Vector3());

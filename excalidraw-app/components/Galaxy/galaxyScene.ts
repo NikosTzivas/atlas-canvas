@@ -839,8 +839,8 @@ export class GalaxyEngine {
       }
       const obj = this.planets.get(pid)!;
       if (!this.focus && !this.readonly_) {
-        const normal = this.camera.getWorldDirection(new THREE.Vector3()).negate();
-        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, obj.group.position);
+        // planets slide on the flat level they are on (the height has its own slider in the panel)
+        const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -obj.group.position.y);
         const point = this.raycaster.ray.intersectPlane(plane, new THREE.Vector3());
         this.drag = { kind: "planet", id: pid, offset: point ? obj.group.position.clone().sub(point) : new THREE.Vector3(), plane, moved: false, sx: e.clientX, sy: e.clientY };
         this.controls.enabled = false;
@@ -864,8 +864,10 @@ export class GalaxyEngine {
       if (d.kind === "planet") {
         const obj = this.planets.get(d.id);
         const p = this.raycaster.ray.intersectPlane(d.plane, new THREE.Vector3());
-        if (obj && p) {
+        if (obj && p && p.distanceTo(this.camera.position) < 600) {
+          const y = obj.group.position.y;
           obj.group.position.copy(p.add(d.offset));
+          obj.group.position.y = y;
           this.rebuildThreads();
         }
       } else {

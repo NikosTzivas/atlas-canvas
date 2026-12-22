@@ -48,6 +48,8 @@ export type Thread = { id: string; a: string; b: string };
 export type GalaxyData = {
   type: "atlas-galaxy";
   version: 1;
+  /** planets lie on one flat level (height 0) unless the user lifted one; older files had free heights */
+  layout?: "plane";
   planets: Planet[];
   threads: Thread[];
 };
@@ -55,6 +57,7 @@ export type GalaxyData = {
 const EMPTY = (): GalaxyData => ({
   type: "atlas-galaxy",
   version: 1,
+  layout: "plane",
   planets: [],
   threads: [],
 });
@@ -89,10 +92,17 @@ const parse = (raw: unknown): GalaxyData => {
   if (!d || d.type !== "atlas-galaxy" || !Array.isArray(d.planets)) {
     return EMPTY();
   }
+  let planets = d.planets as Planet[];
+  if (d.layout !== "plane") {
+    // an older galaxy: its planets floated at random heights. Bring them all onto one level once;
+    // after that, heights are only what the user sets.
+    planets = planets.map((p) => ({ ...p, pos: [p.pos[0], 0, p.pos[2]] as [number, number, number] }));
+  }
   return {
     type: "atlas-galaxy",
     version: 1,
-    planets: d.planets as Planet[],
+    layout: "plane",
+    planets,
     threads: Array.isArray(d.threads) ? (d.threads as Thread[]) : [],
   };
 };
@@ -165,14 +175,14 @@ export const saveGalaxyNow = async () => {
 const nextPos = (index: number): [number, number, number] => {
   const a = index * 2.399963; // golden angle
   const r = 6 + Math.sqrt(index) * 6.5;
-  return [Math.cos(a) * r, (Math.sin(index * 1.7) * 1.8), Math.sin(a) * r];
+  return [Math.cos(a) * r, 0, Math.sin(a) * r];
 };
 
 /** first spiral slot that is not already taken (deleting or moving planets must never cause an overlap) */
 const freePos = (): [number, number, number] => {
   for (let i = 0; i < 400; i++) {
     const c = nextPos(i);
-    const taken = data.planets.some((p) => Math.hypot(p.pos[0] - c[0], p.pos[1] - c[1], p.pos[2] - c[2]) < 5);
+    const taken = data.planets.some((p) => Math.hypot(p.pos[0] - c[0], p.pos[2] - c[2]) < 5);
     if (!taken) {
       return c;
     }
@@ -199,6 +209,9 @@ export const renamePlanet = (id: string, name: string) =>
   mapPlanet(id, (p) => ({ ...p, name }));
 export const movePlanet = (id: string, pos: [number, number, number]) =>
   mapPlanet(id, (p) => ({ ...p, pos }));
+/** lift (or sink) a planet above the flat level; 0 puts it back */
+export const setPlanetHeight = (id: string, h: number) =>
+  mapPlanet(id, (p) => ({ ...p, pos: [p.pos[0], h, p.pos[2]] }));
 export const setPlanetHue = (id: string, hue: number) =>
   mapPlanet(id, (p) => ({ ...p, hue }));
 export const removePlanet = (id: string) =>

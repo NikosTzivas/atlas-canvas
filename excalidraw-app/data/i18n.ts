@@ -16,6 +16,8 @@ export const EL: Record<string, string> = {
   "Open canvas": "Άνοιγμα καμβά",
   "Every canvas is a solar system: the sun is the canvas, its planets orbit around it · click one and press Open canvas · Esc to close": "Κάθε καμβάς είναι ηλιακό σύστημα: ο ήλιος είναι ο καμβάς, γύρω του γυρνούν οι πλανήτες του · κλικ σε έναν και πάτα Άνοιγμα καμβά · Esc για κλείσιμο",
   "Bookmarks": "Σελιδοδείκτες",
+  "Planets stay on one flat level. Drag a planet to slide it; use Height to lift it.": "Οι πλανήτες μένουν στο ίδιο επίπεδο. Σύρε έναν πλανήτη για να τον μετακινήσεις· το Ύψος τον ανεβάζει.",
+  "Height": "Ύψος",
   "Bookmark this view": "Σελιδοδείκτης σε αυτή την προβολή",
   "Name (optional)": "Όνομα (προαιρετικό)",
   "Move to the part of the canvas you want to return to, then bookmark it. Alt+1 … Alt+9 jump to a bookmark.": "Πήγαινε στο σημείο του καμβά που θες να ξαναβρίσκεις και βάλε σελιδοδείκτη. Alt+1 … Alt+9 πηγαίνουν σε σελιδοδείκτη.",

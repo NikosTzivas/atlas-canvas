@@ -64,6 +64,7 @@ export class MinimapController {
   private contentBounds: MinimapBounds | null = null;
 
   private scratch = new Float32Array(4096);
+  private texts: string[] = [];
   private elementsSeq = 0;
   private isElementsDirty = true;
   private isAwaitingFrame = false;
@@ -372,13 +373,15 @@ export class MinimapController {
 
   private sendElements() {
     const start = performance.now();
+    this.texts = [];
     const records = this.encodeElements(this.app.scene.getNonDeletedElements());
+    const texts = this.texts;
     const duration = performance.now() - start;
     this.nextEncodingAt = start + duration / MAX_ENCODING_LOAD;
 
     this.isElementsDirty = false;
     this.isAwaitingFrame = true;
-    this.send({ type: "elements", seq: ++this.elementsSeq, records }, [
+    this.send({ type: "elements", seq: ++this.elementsSeq, records, texts }, [
       records.buffer,
     ]);
   }
@@ -438,13 +441,12 @@ export class MinimapController {
           records[length++] = point[0];
           records[length++] = point[1];
         }
-      } else if (
-        // labels are covered by their containers
-        !(element.type === "text" && element.containerId)
-      ) {
+      } else {
         reserve(8);
         records[length++] =
-          element.type === "frame" || element.type === "magicframe"
+          element.type === "text"
+            ? MinimapRecord.TEXT
+            : element.type === "frame" || element.type === "magicframe"
             ? MinimapRecord.FRAME
             : element.type === "rectangle"
             ? MinimapRecord.RECT
@@ -459,7 +461,13 @@ export class MinimapController {
         records[length++] = element.height;
         records[length++] = element.angle;
         records[length++] = element.type === "image" ? -1 : pack(element.strokeColor);
-        records[length++] = pack(element.backgroundColor);
+        if (element.type === "text") {
+          // index of "<fontSize>|<text>" in `texts` (long texts are cut: the minimap only needs a glimpse)
+          records[length++] = this.texts.length;
+          this.texts.push(`${Math.round(element.fontSize)}|${element.text.slice(0, 600)}`);
+        } else {
+          records[length++] = pack(element.backgroundColor);
+        }
       }
     }
 

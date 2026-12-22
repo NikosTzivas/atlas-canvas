@@ -11,6 +11,7 @@ import {
   removePlanet,
   renamePlanet,
   saveGalaxyNow,
+  setPlanetHeight,
   setPlanetHue,
   toggleThread,
   updatePiece,
@@ -380,6 +381,11 @@ export const GalaxyView = ({ onClose, landing }: { onClose: () => void; landing:
                 {tr("Colour")}
                 <input type="range" min={0} max={359} value={planet.hue} onChange={(e) => setPlanetHue(planet.id, Number(e.target.value))} className="galaxy__hue" />
               </label>
+              <label>
+                {tr("Height")}
+                <input type="range" min={-12} max={12} step={0.5} value={planet.pos[1]} onChange={(e) => setPlanetHeight(planet.id, Number(e.target.value))} />
+              </label>
+              <p className="galaxy__muted">{tr("Planets stay on one flat level. Drag a planet to slide it; use Height to lift it.")}</p>
               <p className="galaxy__muted">{planet.pieces.length} {tr("pieces")} · {data.threads.filter((t) => t.a === planet.id || t.b === planet.id).length} {tr("threads")}</p>
               {!focus && (
                 <button type="button" className="galaxy__btn galaxy__btn--primary" onClick={() => engineRef.current?.flyToPlanet(planet.id)}>

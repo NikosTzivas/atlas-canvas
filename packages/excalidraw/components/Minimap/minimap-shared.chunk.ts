@@ -35,6 +35,9 @@ export const MinimapRecord = {
   RECT: 3,
   ELLIPSE: 4,
   DIAMOND: 5,
+  /** drawn as the real text (when big enough to read, else as a block); the `background` slot
+   *  holds the index of "<fontSize>|<text>" in the `texts` list that travels with the records */
+  TEXT: 6,
 } as const;
 
 export const MINIMAP_BOX_RECORD_SIZE = 8;
@@ -74,7 +77,7 @@ type MinimapCanvas = OffscreenCanvas | HTMLCanvasElement;
 export type MinimapInMessage =
   | { type: "init"; canvas: MinimapCanvas; config: MinimapConfig }
   | { type: "config"; config: MinimapConfig }
-  | { type: "elements"; seq: number; records: Float32Array }
+  | { type: "elements"; seq: number; records: Float32Array; texts?: string[] }
   | { type: "viewport"; viewport: MinimapViewport }
   /**
    * While a transform is supplied, it's used as is instead of being fitted
@@ -110,7 +113,7 @@ const PATH_WIDTH = 1.25;
  * The viewport is a translucent overlay, so that the elements in it show
  * through...
  */
-const VIEWPORT_ALPHA = 0.25;
+const VIEWPORT_ALPHA = 0.12;
 /**
  * ...but the smaller it is, the more opaque — it'd otherwise get lost among
  * the elements. As fractions of the minimap's size (the viewport's larger
@@ -281,8 +284,11 @@ class MinimapRenderer {
     this.resize();
   }
 
-  setElements(records: Float32Array) {
+  private texts: string[] = [];
+
+  setElements(records: Float32Array, texts: string[] = []) {
     this.records = records;
+    this.texts = texts;
     this.contentBounds = getRecordsBounds(records);
     this.layerTransform = null;
   }
@@ -342,6 +348,43 @@ class MinimapRenderer {
       translateX: width / 2 - ((minX + maxX) / 2) * scale,
       translateY: height / 2 - ((minY + maxY) / 2) * scale,
     };
+  }
+
+  /** true when the text was drawn (it is big enough to be read) */
+  private drawText(
+    context: NonNullable<Context2D>,
+    entry: string | undefined,
+    cx: number,
+    cy: number,
+    width: number,
+    height: number,
+    scale: number,
+    color: string,
+  ) {
+    if (!entry) {
+      return false;
+    }
+    const bar = entry.indexOf("|");
+    const fontSize = Number(entry.slice(0, bar));
+    const px = fontSize * scale;
+    if (!(px >= 3.2)) {
+      return false;
+    }
+    const lines = entry.slice(bar + 1).split("\n");
+    const lineHeight = height / Math.max(1, lines.length);
+    context.save();
+    context.fillStyle = color;
+    context.font = `${px.toFixed(1)}px system-ui, sans-serif`;
+    context.textBaseline = "middle";
+    context.textAlign = "left";
+    context.beginPath();
+    context.rect(cx - width / 2, cy - height / 2, width, height);
+    context.clip();
+    for (let l = 0; l < lines.length; l++) {
+      context.fillText(lines[l], cx - width / 2, cy - height / 2 + lineHeight * (l + 0.5), width);
+    }
+    context.restore();
+    return true;
   }
 
   private renderLayer(transform: MinimapTransform) {
@@ -467,8 +510,13 @@ class MinimapRenderer {
         }
         context.strokeStyle = css(stroke);
         context.stroke();
+      } else if (
+        kind === MinimapRecord.TEXT &&
+        this.drawText(context, this.texts[background], cx, cy, width, height, scale, css(stroke))
+      ) {
+        // drawn as real text
       } else {
-        // text, images and everything else: a block
+        // text too small to read, images and everything else: a block
         const tinted = stroke >= 0;
         context.fillStyle = css(stroke);
         if (tinted) {
@@ -534,6 +582,14 @@ class MinimapRenderer {
         context.rect(x, y, width, height);
       }
       context.fill();
+      if (translucency > 0.3) {
+        // a large viewport is mostly a faint tint: an outline keeps its edge readable
+        // while the elements underneath stay clear
+        context.globalAlpha = 0.85 * translucency;
+        context.strokeStyle = colors.viewport;
+        context.lineWidth = 1.5;
+        context.stroke();
+      }
       context.globalAlpha = 1;
     }
 
@@ -620,7 +676,7 @@ export const createMinimapEndpoint = (
           break;
         case "elements":
           elementsSeq = message.seq;
-          renderer?.setElements(message.records);
+          renderer?.setElements(message.records, message.texts);
           break;
         case "viewport":
           renderer?.setViewport(message.viewport);

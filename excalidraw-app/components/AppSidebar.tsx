@@ -12,6 +12,9 @@ import {
 import { LinkButton } from "@excalidraw/excalidraw/components/LinkButton";
 import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
 
+import { goToBookmark, readBookmarks } from "../data/bookmarks";
+
+import { BookmarksPanel } from "./BookmarksPanel";
 import { ProjectsPanel } from "./ProjectsPanel";
 
 import "./AppSidebar.scss";
@@ -89,6 +92,22 @@ const folderIcon = (
   </svg>
 );
 
+const bookmarkIcon = (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z" />
+  </svg>
+);
+
 export const AppSidebar = () => {
   const { theme, openSidebar } = useUIAppState();
   const excalidrawAPI = useExcalidrawAPI();
@@ -110,11 +129,39 @@ export const AppSidebar = () => {
     return () => window.clearInterval(id);
   }, [excalidrawAPI]);
 
+  // Alt+1 … Alt+9: jump to a bookmark of the open canvas
+  useEffect(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      const m = /^Digit([1-9])$/.exec(e.code);
+      if (!m || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) {
+        return;
+      }
+      const b = readBookmarks(excalidrawAPI)[Number(m[1]) - 1];
+      if (b) {
+        e.preventDefault();
+        goToBookmark(excalidrawAPI, b);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [excalidrawAPI]);
+
   return (
     <DefaultSidebar>
       <DefaultSidebar.TabTriggers>
         <Sidebar.TabTrigger tab="projects">{folderIcon}</Sidebar.TabTrigger>
+        <Sidebar.TabTrigger tab="bookmarks">{bookmarkIcon}</Sidebar.TabTrigger>
       </DefaultSidebar.TabTriggers>
+      <Sidebar.Tab tab="bookmarks" className="px-0">
+        <BookmarksPanel />
+      </Sidebar.Tab>
       <Sidebar.Tab tab="projects" className="px-0">
         {excalidrawAPI && <ProjectsPanel excalidrawAPI={excalidrawAPI} />}
       </Sidebar.Tab>

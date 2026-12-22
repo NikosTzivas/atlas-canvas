@@ -145,6 +145,11 @@ html[data-glass="on"] .excalidraw {
     background-color: color-mix(in srgb, var(--surface) 95%, transparent);
   }
 }
+/* the minimap shows the canvas: it must stay solid, or the canvas behind it mixes into the map */
+html[data-glass="on"] .excalidraw .minimap {
+  background-color: var(--surface);
+  background-image: none;
+}
 /* the Settings window is static, so it may blur what is behind it */
 html[data-glass="on"] .atlas-settings__panel {
   background-image: var(--lg-sheen);

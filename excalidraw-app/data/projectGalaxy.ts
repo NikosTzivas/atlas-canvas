@@ -30,7 +30,7 @@ const systemPos = (i: number): [number, number, number] => {
   }
   const a = i * 2.399963;
   const r = 26 * Math.sqrt(i);
-  return [Math.cos(a) * r, Math.sin(i * 1.3) * 3, Math.sin(a) * r];
+  return [Math.cos(a) * r, 0, Math.sin(a) * r];
 };
 
 export const loadProjectGalaxy = async (): Promise<ProjectGalaxy> => {
@@ -83,7 +83,7 @@ export const loadProjectGalaxy = async (): Promise<ProjectGalaxy> => {
         id,
         name: p.name,
         hue: p.hue,
-        pos: [centre[0] + Math.cos(a) * r, centre[1] + Math.sin(k * 1.7) * 1.2, centre[2] + Math.sin(a) * r],
+        pos: [centre[0] + Math.cos(a) * r, 0, centre[2] + Math.sin(a) * r],
         // only what is drawn: the thumbnail cards (no elements, no image files: they can be huge)
         pieces: (p.pieces ?? []).map((x) => ({ ...x, elements: [], files: {} })),
       });
@@ -94,7 +94,7 @@ export const loadProjectGalaxy = async (): Promise<ProjectGalaxy> => {
   }
 
   return {
-    data: { type: "atlas-galaxy", version: 1, planets, threads },
+    data: { type: "atlas-galaxy", version: 1, layout: "plane", planets, threads },
     owner,
     canvases: n,
   };

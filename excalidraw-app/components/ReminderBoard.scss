@@ -258,6 +258,19 @@
     flex: none;
     &.on { background: var(--orange); }
   }
+  textarea {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 7px 10px;
+    min-height: 62px;
+    resize: vertical;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    outline: none;
+    &:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18); }
+  }
   .rb-field {
     display: flex;
     flex-direction: column;

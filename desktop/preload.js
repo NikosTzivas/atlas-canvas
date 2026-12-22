@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld("atlas", {
     saveConfig: (cfg) => call("telegram:saveConfig", cfg),
     detectChat: () => call("telegram:detectChat"),
     test: () => call("telegram:test"),
-    sendImage: (buffer, caption) => call("telegram:sendImage", buffer, caption),
+    sendImage: (buffer, caption, original) => call("telegram:sendImage", buffer, caption, original),
   },
   fs: {
     roots: () => call("fs:roots"),

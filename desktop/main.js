@@ -161,8 +161,10 @@ app.whenReady().then(() => {
     await telegram.sendMessage("✅ Atlas Canvas: η σύνδεση με το Telegram δουλεύει.");
     return true;
   }));
-  ipcMain.handle("telegram:sendImage", guard(async (buf, caption) => {
-    await telegram.sendImage(Buffer.from(buf), typeof caption === "string" ? caption.slice(0, 900) : "");
+  ipcMain.handle("telegram:sendImage", guard(async (buf, caption, original) => {
+    await telegram.sendImage(Buffer.from(buf), typeof caption === "string" ? caption.slice(0, 900) : "", {
+      original: original === true,
+    });
     return true;
   }));
   ipcMain.handle("backup:status", guard(() => backup.status()));

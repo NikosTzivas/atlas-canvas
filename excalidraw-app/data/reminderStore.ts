@@ -1,6 +1,15 @@
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
-export type ReminderData = { at: number; repeat: ReminderRepeat; withImage: boolean };
+export type ReminderData = {
+  at: number;
+  repeat: ReminderRepeat;
+  withImage: boolean;
+  /** send the picture as an untouched file (full quality) */
+  original: boolean;
+  /** what the message says; empty = the text of the box */
+  title: string;
+  body: string;
+};
 
 export const getReminder = (el: ExcalidrawElement): ReminderData | null => {
   const r = (el.customData as any)?.reminder;
@@ -9,6 +18,9 @@ export const getReminder = (el: ExcalidrawElement): ReminderData | null => {
         at: r.at,
         repeat: r.repeat === "daily" || r.repeat === "weekly" ? r.repeat : "none",
         withImage: !!r.withImage,
+        original: r.original !== false,
+        title: typeof r.title === "string" ? r.title.slice(0, 200) : "",
+        body: typeof r.body === "string" ? r.body.slice(0, 3000) : "",
       }
     : null;
 };
@@ -32,7 +44,17 @@ export const collectReminders = (
     .flatMap((el) => {
       const r = getReminder(el);
       return r
-        ? [{ id: el.id, text: textOf(el, elements).replace(/\s+/g, " ").trim(), at: r.at, repeat: r.repeat, withImage: r.withImage }]
+        ? [
+            {
+              id: el.id,
+              text: (r.title || textOf(el, elements)).replace(/\s+/g, " ").trim(),
+              body: r.body,
+              at: r.at,
+              repeat: r.repeat,
+              withImage: r.withImage,
+              original: r.original,
+            },
+          ]
         : [];
     })
     .sort((a, b) => a.at - b.at);

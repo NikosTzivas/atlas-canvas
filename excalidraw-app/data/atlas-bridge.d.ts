@@ -16,7 +16,7 @@ interface AtlasBridge {
     }>;
     detectChat(): Promise<{ chatId: string; name: string }>;
     test(): Promise<boolean>;
-    sendImage(buffer: ArrayBuffer, caption?: string): Promise<boolean>;
+    sendImage(buffer: ArrayBuffer, caption?: string, original?: boolean): Promise<boolean>;
   };
   backup: {
     status(): Promise<BackupStatus>;
@@ -70,7 +70,11 @@ interface ReminderItem {
   text: string;
   at: number;
   repeat: ReminderRepeat;
+  /** extra message text under the title */
+  body?: string;
   withImage?: boolean;
+  /** send the picture as an untouched file instead of a Telegram photo */
+  original?: boolean;
   /** base64 PNG of the box, only when withImage */
   image?: string;
 }

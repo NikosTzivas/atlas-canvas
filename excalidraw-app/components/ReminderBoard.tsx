@@ -16,6 +16,7 @@ import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import {
   DEFAULT_BOARD_NAME,
   collectReminders,
+  contentOf,
   countReminders,
   getReminder,
   isBoardDeleted,
@@ -83,6 +84,25 @@ const toBase64 = async (blob: Blob) => {
   return btoa(bin);
 };
 
+// Pictures are drawn at up to 4x and about 3600 px on the long side (never below the
+// real size), so small text stays sharp. If the PNG is still huge, draw it smaller once.
+const PIC_LONG_SIDE = 3600;
+const PIC_MAX_BYTES = 30_000_000;
+const renderPng = async (elements: readonly ExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
+  const draw = (longSide: number) =>
+    exportScene({
+      type: "png",
+      data: { elements: elements as any, appState: appState as any, files },
+      config: {
+        padding: 24,
+        canvasBackgroundColor: "#ffffff",
+        scale: (w: number, h: number) => Math.max(1, Math.min(4, longSide / Math.max(w, h, 1))),
+      },
+    });
+  const blob = await draw(PIC_LONG_SIDE);
+  return blob.size > PIC_MAX_BYTES ? draw(PIC_LONG_SIDE / 2) : blob;
+};
+
 const bump = <T extends ExcalidrawElement>(el: T, patch: Partial<ExcalidrawElement>): T =>
   ({
     ...el,
@@ -101,6 +121,9 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
   const [when, setWhen] = useState("");
   const [repeat, setRepeat] = useState<ReminderRepeat>("none");
   const [withImage, setWithImage] = useState(false);
+  const [original, setOriginal] = useState(true);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
   const [tg, setTg] = useState<{ configured: boolean; botName: string } | null>(null);
   const refreshTg = useCallback(() => {
     window.atlas?.telegram.status().then(setTg, () => setTg(null));
@@ -128,6 +151,9 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
     setWhen(toLocalInput(r ? r.at : Date.now() + 60 * 60 * 1000));
     setRepeat(r ? r.repeat : "none");
     setWithImage(r ? r.withImage : false);
+    setOriginal(r ? r.original : true);
+    setTitle(r ? r.title : "");
+    setBody(r ? r.body : "");
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reminders = useMemo(() => collectReminders(elements), [elements]);
@@ -173,7 +199,7 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
       setNote({ ok: false, text: tr("Pick a date and time.") });
       return;
     }
-    patchSelected({ at, repeat, withImage }, REMINDER_COLOR);
+    patchSelected({ at, repeat, withImage, original, title: title.trim(), body: body.trim() }, REMINDER_COLOR);
     setNote({ ok: true, text: `Reminder: ${fmt(at)}` });
   };
 
@@ -225,12 +251,8 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
     }
     setNote({ ok: true, text: tr("Sending…") });
     try {
-      const blob = await exportScene({
-        type: "png",
-        data: { elements: chosen, appState: api.getAppState() as any, files: api.getFiles() },
-        config: { maxWidthOrHeight: 2400, padding: 24, canvasBackgroundColor: "#ffffff" },
-      });
-      await window.atlas.telegram.sendImage(await blob.arrayBuffer(), "");
+      const blob = await renderPng(chosen, api.getAppState(), api.getFiles());
+      await window.atlas.telegram.sendImage(await blob.arrayBuffer(), "", true);
       setNote({ ok: true, text: tr("✓ Sent to Telegram") });
     } catch (e: any) {
       const text = String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
@@ -287,6 +309,26 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
                 <span className="rb-name">{textOf(selected, elements).slice(0, 36) || tr("Box")}</span>
               </div>
               <label className="rb-field">
+                <span>{tr("Title")}</span>
+                <input
+                  type="text"
+                  value={title}
+                  maxLength={200}
+                  placeholder={textOf(selected, elements).replace(/\s+/g, " ").trim().slice(0, 60)}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </label>
+              <label className="rb-field">
+                <span>{tr("Message")}</span>
+                <textarea
+                  rows={3}
+                  value={body}
+                  maxLength={3000}
+                  placeholder={tr("Optional text under the title")}
+                  onChange={(e) => setBody(e.target.value)}
+                />
+              </label>
+              <label className="rb-field">
                 <span>{tr("When")}</span>
                 <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
               </label>
@@ -312,6 +354,15 @@ const Controls = ({ onClose }: { onClose: () => void }) => {
                   <small>{tr("whatever you drew inside it")}</small>
                 </span>
               </label>
+              {withImage && (
+                <label className="rb-check">
+                  <input type="checkbox" checked={original} onChange={(e) => setOriginal(e.target.checked)} />
+                  <span>
+                    {tr("Full quality")}
+                    <small>{tr("sent as a file, Telegram does not shrink it")}</small>
+                  </span>
+                </label>
+              )}
               <div className="rb-row">
                 <button type="button" className="rb-btn primary" onClick={setReminder}>
                   {current ? tr("Update") : tr("Set reminder")}
@@ -436,17 +487,13 @@ const Board = ({
             return r;
           }
           try {
-            const content = l.e.filter((e) => !e.isDeleted);
+            const content = contentOf(box, l.e);
             const key = content.map((e) => `${e.id}:${e.version}`).join("|");
             const hit = imageCache.current.get(r.id);
             if (hit && hit.key === key) {
               return { ...r, image: hit.b64 };
             }
-            const blob = await exportScene({
-              type: "png",
-              data: { elements: content as any, appState: l.a as any, files: l.f },
-              config: { maxWidthOrHeight: 1600, padding: 24, canvasBackgroundColor: "#ffffff" },
-            });
+            const blob = await renderPng(content, l.a, l.f);
             const b64 = await toBase64(blob);
             imageCache.current.set(r.id, { key, b64 });
             return { ...r, image: b64 };

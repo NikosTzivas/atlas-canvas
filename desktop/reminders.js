@@ -36,14 +36,16 @@ function sync(list, board, label) {
     if (!r || typeof r.id !== "string" || !Number.isFinite(r.at)) continue;
     const repeat = r.repeat === "daily" || r.repeat === "weekly" ? r.repeat : "none";
     const text = String(r.text || "Reminder").slice(0, 500);
-    // optional picture of the box (base64 PNG, max ~6 MB)
+    const body = typeof r.body === "string" ? r.body.slice(0, 3000) : "";
+    const original = r.original !== false;
+    // optional picture of the box (base64 PNG, max ~30 MB as a file, Telegram allows 50 MB)
     const image =
-      r.withImage && typeof r.image === "string" && r.image.length < 8_000_000 ? r.image : "";
+      r.withImage && typeof r.image === "string" && r.image.length < 40_000_000 ? r.image : "";
     const old = mine.find((i) => i.id === r.id);
     if (old && old.origAt === r.at && old.repeat === repeat) {
-      next.push({ ...old, text, image, board: b, label: name });
+      next.push({ ...old, text, body, original, image, board: b, label: name });
     } else {
-      next.push({ id: r.id, text, repeat, image, origAt: r.at, at: r.at, done: false, board: b, label: name });
+      next.push({ id: r.id, text, body, original, repeat, image, origAt: r.at, at: r.at, done: false, board: b, label: name });
     }
   }
   items = keep.concat(next);
@@ -69,9 +71,18 @@ async function tick() {
       try {
         // the default canvas sends plain messages; other canvases say where the reminder comes from
         const tag = item.label && item.label !== "Reminders" ? `[${item.label}] ` : "";
-        const msg = `⏰ ${late ? "(καθυστερημένο) " : ""}${tag}${item.text}`;
-        if (item.image) await telegram.sendImage(Buffer.from(item.image, "base64"), msg.slice(0, 900));
-        else await telegram.sendMessage(msg);
+        const head = `⏰ ${late ? "(καθυστερημένο) " : ""}${tag}${item.text}`;
+        const full = item.body ? `${head}\n${item.body}` : head;
+        if (item.image) {
+          // a caption holds ~1000 characters: a longer message goes out as text after the picture
+          const long = full.length > 1000;
+          await telegram.sendImage(Buffer.from(item.image, "base64"), long ? head.slice(0, 900) : full, {
+            original: item.original !== false,
+          });
+          if (long) await telegram.sendMessage(full.slice(0, 4000));
+        } else {
+          await telegram.sendMessage(full.slice(0, 4000));
+        }
       } catch {
         break; // no network / not configured: try again on the next tick
       }

@@ -101,9 +101,18 @@ async function sendMessage(text) {
   return call("sendMessage", { json: { chat_id: needChat(), text } });
 }
 
-async function sendImage(buffer, caption) {
+// original: send the PNG as a file, untouched. As a photo Telegram recompresses it
+// to about 1280 px, which blurs small text. The file limit is 50 MB.
+async function sendImage(buffer, caption, { original = false } = {}) {
   const chat_id = needChat();
   const blob = new Blob([buffer], { type: "image/png" });
+  if (original) {
+    const doc = new FormData();
+    doc.append("chat_id", chat_id);
+    if (caption) doc.append("caption", caption);
+    doc.append("document", blob, "reminder.png");
+    return call("sendDocument", { form: doc, timeoutMs: 5 * 60 * 1000 });
+  }
   const photo = new FormData();
   photo.append("chat_id", chat_id);
   if (caption) photo.append("caption", caption);

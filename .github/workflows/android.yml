@@ -6,7 +6,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -48,8 +48,12 @@ jobs:
       - name: Build
         working-directory: mobile/android
         run: ./gradlew assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - name: Name the APK
+        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk AtlasCanvas.apk
+      # a fixed release, so the tablet can download the APK from one link without signing in
+      - uses: softprops/action-gh-release@v2
         with:
-          name: atlas-canvas-android
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          tag_name: android-latest
+          name: Android APK (latest)
+          files: AtlasCanvas.apk
+          make_latest: "false"

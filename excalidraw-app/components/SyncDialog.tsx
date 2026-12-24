@@ -8,6 +8,8 @@ const STATE_TEXT = {
   off: "Sync is off",
   offline: "Mac not reachable – working offline",
   waiting: "Connected – open a canvas on the Mac",
+  syncing: "Syncing…",
+  synced: "Synced",
   live: "Live",
   badcode: "Wrong code",
 } as const;
@@ -63,7 +65,8 @@ const ClientPanel = () => {
   const saved = readClientSettings();
   const [url, setUrl] = useState(saved?.url ?? "http://");
   const [code, setCode] = useState(saved?.code ?? "");
-  const [max, setMax] = useState(saved?.max ?? 2048);
+  const [max, setMax] = useState(saved?.max ?? 1280);
+  const [live, setLive] = useState(saved?.live === true);
   const [state, setState] = useState(clientState());
   useEffect(() => {
     const onState = () => setState(clientState());
@@ -74,7 +77,7 @@ const ClientPanel = () => {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        writeClientSettings({ url: url.trim(), code: code.trim(), max });
+        writeClientSettings({ url: url.trim(), code: code.trim(), max, live });
       }}
     >
       <p className="sync-state">{STATE_TEXT[state]}</p>
@@ -87,10 +90,17 @@ const ClientPanel = () => {
         <input value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" />
       </label>
       <label>
+        When to sync
+        <select value={live ? "live" : "manual"} onChange={(e) => setLive(e.target.value === "live")}>
+          <option value="manual">When I press ⟳ Sync (faster)</option>
+          <option value="live">Live, all the time</option>
+        </select>
+      </label>
+      <label>
         Image quality
         <select value={max} onChange={(e) => setMax(Number(e.target.value))}>
-          <option value={1280}>Light (1280 px)</option>
-          <option value={2048}>Normal (2048 px)</option>
+          <option value={1280}>Light (1280 px, faster)</option>
+          <option value={2048}>Sharp (2048 px)</option>
           <option value={0}>Original (needs a lot of memory)</option>
         </select>
       </label>

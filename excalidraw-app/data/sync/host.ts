@@ -7,7 +7,7 @@ import { getLazyFile, readLazyBase64 } from "@excalidraw/element";
 
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
-import { activeProject } from "../workspace";
+import { activeProject, listProjects, loadWorkspaces, requestOpenProject } from "../workspace";
 
 const TICK_MS = 150;
 
@@ -37,19 +37,44 @@ const shrink = async (api: ExcalidrawImperativeAPI, file: SyncFile, max: number)
   if (!max || cropped || file.mimeType === "image/svg+xml" || file.mimeType === "image/gif") {
     return file;
   }
-  const img = new Image();
-  img.src = file.dataURL;
-  await img.decode();
-  const k = max / Math.max(img.naturalWidth, img.naturalHeight);
+  // decoding and encoding happen off the main thread, so the Mac does not stutter while the
+  // tablet loads hundreds of images
+  const blob = await (await fetch(file.dataURL)).blob();
+  const full = await createImageBitmap(blob);
+  const k = max / Math.max(full.width, full.height);
   if (k >= 1) {
+    full.close();
     return file;
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.naturalWidth * k);
-  canvas.height = Math.round(img.naturalHeight * k);
-  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const dataURL = canvas.toDataURL("image/webp", 0.85);
+  const canvas = new OffscreenCanvas(Math.round(full.width * k), Math.round(full.height * k));
+  canvas.getContext("2d")!.drawImage(full, 0, 0, canvas.width, canvas.height);
+  full.close();
+  const small = await canvas.convertToBlob({ type: "image/webp", quality: 0.8 });
+  const dataURL = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(small);
+  });
   return { ...file, mimeType: "image/webp", dataURL };
+};
+
+/** every canvas in the folders of the Projects panel */
+const listCanvases = async (): Promise<SyncProject[]> => {
+  const out: SyncProject[] = [];
+  const dirs = await loadWorkspaces();
+  for (let i = 0; i < dirs.length; i++) {
+    for (const p of await listProjects(dirs[i], i)) {
+      out.push({
+        key: p.key,
+        name: p.name,
+        folder: p.subPath ? `${dirs[i].name}/${p.subPath}` : dirs[i].name,
+        size: p.size,
+        lastModified: p.lastModified,
+      });
+    }
+  }
+  return out;
 };
 
 /** one copy per canvas and session, before a tablet can change anything */
@@ -148,11 +173,20 @@ export const startSyncHost = (api: ExcalidrawImperativeAPI) => {
     api.updateScene({ elements: merged, captureUpdate: CaptureUpdateAction.NEVER });
   });
 
-  const offNeed = bridge.onNeedFile(async ({ reqId, id, max }) => {
-    let out: SyncFile | null = null;
+  const offNeed = bridge.onNeedFile(async ({ reqId, id, max, list, open }) => {
+    if (open) {
+      requestOpenProject(open);
+      api.toggleSidebar({ name: "default", tab: "projects", force: true });
+      return;
+    }
+    let out: SyncFile | SyncProject[] | null = null;
     try {
-      const file = await fileData(api, id);
-      out = file && (await shrink(api, file, max));
+      if (list) {
+        out = await listCanvases();
+      } else {
+        const file = await fileData(api, id);
+        out = file && (await shrink(api, file, max));
+      }
     } catch (error) {
       console.warn("sync file:", error);
     }

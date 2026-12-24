@@ -131,20 +131,20 @@ function unpublish() {
   broadcast({ type: "scene", canvasId: null });
 }
 
-// images are not kept here: the page reads the one that is asked for (from disk if needed)
-function askFile(id, max) {
+// images and the canvas list are not kept here: the page is asked (it reads them from disk)
+function askPage(request) {
   return new Promise((resolve) => {
     const reqId = crypto.randomBytes(8).toString("hex");
     const timer = setTimeout(() => {
       waiting.delete(reqId);
       resolve(null);
     }, FILE_TIMEOUT);
-    waiting.set(reqId, (file) => {
+    waiting.set(reqId, (answer) => {
       clearTimeout(timer);
       waiting.delete(reqId);
-      resolve(file);
+      resolve(answer);
     });
-    if (!toPage("sync:needFile", { reqId, id, max })) waiting.get(reqId)(null);
+    if (!toPage("sync:needFile", { reqId, ...request })) waiting.get(reqId)(null);
   });
 }
 const fileReply = (reqId, file) => {
@@ -228,8 +228,18 @@ async function handle(req, res) {
   }
   if (req.method === "GET" && url.pathname.startsWith("/v1/file/")) {
     const id = decodeURIComponent(url.pathname.slice("/v1/file/".length));
-    const file = await askFile(id, Number(url.searchParams.get("max")) || 0);
+    const file = await askPage({ id, max: Number(url.searchParams.get("max")) || 0 });
     return file ? reply(res, 200, file) : reply(res, 404, { error: "file" });
+  }
+  if (req.method === "GET" && url.pathname === "/v1/projects") {
+    const list = await askPage({ list: true });
+    return list ? reply(res, 200, list) : reply(res, 503, { error: "page" });
+  }
+  if (req.method === "POST" && url.pathname === "/v1/open") {
+    const body = await readBody(req);
+    if (!body || typeof body.key !== "string") return reply(res, 400, { error: "bad" });
+    toPage("sync:needFile", { open: body.key });
+    return reply(res, 200, { ok: true });
   }
   if (req.method === "POST" && url.pathname === "/v1/file") {
     const body = await readBody(req);

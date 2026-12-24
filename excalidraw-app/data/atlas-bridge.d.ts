@@ -13,6 +13,13 @@ interface SyncFile {
   dataURL: string;
   created: number;
 }
+interface SyncProject {
+  key: string;
+  name: string;
+  folder: string;
+  size: number;
+  lastModified: number;
+}
 interface AtlasBridge {
   isDesktop: true;
   sync: {
@@ -21,9 +28,12 @@ interface AtlasBridge {
     resetCode(): Promise<SyncStatus>;
     publish(msg: { canvasId: string; name: string; elements: unknown[]; reset?: boolean }): Promise<boolean>;
     unpublish(): Promise<void>;
-    fileReply(reqId: string, file: SyncFile | null): Promise<void>;
+    fileReply(reqId: string, answer: SyncFile | SyncProject[] | null): Promise<void>;
     onRemote(cb: (msg: { canvasId: string; elements?: unknown[]; file?: SyncFile }) => void): () => void;
-    onNeedFile(cb: (msg: { reqId: string; id: string; max: number }) => void): () => void;
+    /** a tablet wants an image, the list of canvases, or a canvas opened */
+    onNeedFile(
+      cb: (msg: { reqId: string; id: string; max: number; list?: boolean; open?: string }) => void,
+    ): () => void;
   };
   telegram: {
     status(): Promise<{

@@ -96,7 +96,9 @@ import {
 } from "./app_constants";
 import { APP_ROUTES } from "./app_routes";
 import { SyncDialog } from "./components/SyncDialog";
+import { TabletSyncButton } from "./components/TabletSyncButton";
 import { useAtlasSync } from "./data/sync";
+import { isTablet } from "./data/sync/tablet";
 import { readClientSettings } from "./data/sync/client";
 import Collab, {
   collabAPIAtom,
@@ -1097,15 +1099,17 @@ const ExcalidrawWrapper = () => {
                 >
                   ⇅
                 </button>
-                <button
-                  type="button"
-                  className="reminder-btn atlas-gear"
-                  title={tr("Backups")}
-                  aria-label={tr("Backups")}
-                  onClick={() => setBackupOpen(true)}
-                >
-                  <BackupButtonIcon />
-                </button>
+                {!isTablet() && (
+                  <button
+                    type="button"
+                    className="reminder-btn atlas-gear"
+                    title={tr("Backups")}
+                    aria-label={tr("Backups")}
+                    onClick={() => setBackupOpen(true)}
+                  >
+                    <BackupButtonIcon />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="reminder-btn atlas-gear"
@@ -1365,6 +1369,7 @@ const ExcalidrawWrapper = () => {
         )}
       </Excalidraw>
       {reminderOpen && <ReminderBoard onClose={() => setReminderOpen(false)} />}
+      {!window.atlas && <TabletSyncButton />}
       {syncOpen && <SyncDialog onClose={() => setSyncOpen(false)} />}
       {backupOpen && <BackupDialog onClose={() => setBackupOpen(false)} />}
       {moveDetail && (

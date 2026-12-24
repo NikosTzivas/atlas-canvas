@@ -15,7 +15,10 @@ import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
 import { goToBookmark, readBookmarks } from "../data/bookmarks";
 
 import { BookmarksPanel } from "./BookmarksPanel";
+import { isTablet } from "../data/sync/tablet";
+
 import { ProjectsPanel } from "./ProjectsPanel";
+import { TabletProjects } from "./TabletProjects";
 
 import "./AppSidebar.scss";
 
@@ -163,7 +166,8 @@ export const AppSidebar = () => {
         <BookmarksPanel />
       </Sidebar.Tab>
       <Sidebar.Tab tab="projects" className="px-0">
-        {excalidrawAPI && <ProjectsPanel excalidrawAPI={excalidrawAPI} />}
+        {excalidrawAPI &&
+          (isTablet() ? <TabletProjects /> : <ProjectsPanel excalidrawAPI={excalidrawAPI} />)}
       </Sidebar.Tab>
     </DefaultSidebar>
   );

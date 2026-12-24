@@ -1,6 +1,30 @@
 // What desktop/preload.js exposes. Absent in a normal browser.
+interface SyncStatus {
+  enabled: boolean;
+  running: boolean;
+  code: string;
+  addresses: { url: string; label: string }[];
+  clients: number;
+  error: string;
+}
+interface SyncFile {
+  id: string;
+  mimeType: string;
+  dataURL: string;
+  created: number;
+}
 interface AtlasBridge {
   isDesktop: true;
+  sync: {
+    status(): Promise<SyncStatus>;
+    setEnabled(on: boolean): Promise<SyncStatus>;
+    resetCode(): Promise<SyncStatus>;
+    publish(msg: { canvasId: string; name: string; elements: unknown[]; reset?: boolean }): Promise<boolean>;
+    unpublish(): Promise<void>;
+    fileReply(reqId: string, file: SyncFile | null): Promise<void>;
+    onRemote(cb: (msg: { canvasId: string; elements?: unknown[]; file?: SyncFile }) => void): () => void;
+    onNeedFile(cb: (msg: { reqId: string; id: string; max: number }) => void): () => void;
+  };
   telegram: {
     status(): Promise<{
       configured: boolean;

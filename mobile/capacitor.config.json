@@ -1,0 +1,9 @@
+{
+  "appId": "com.atlascanvas.app",
+  "appName": "Atlas Canvas",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

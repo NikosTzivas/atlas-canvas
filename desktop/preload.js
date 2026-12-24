@@ -31,6 +31,24 @@ contextBridge.exposeInMainWorld("atlas", {
     config: (c) => call("backup:config", c),
     run: (all) => call("backup:run", all === true),
   },
+  sync: {
+    status: () => call("sync:status"),
+    setEnabled: (on) => call("sync:setEnabled", on),
+    resetCode: () => call("sync:resetCode"),
+    publish: (msg) => call("sync:publish", msg),
+    unpublish: () => call("sync:unpublish"),
+    fileReply: (reqId, file) => call("sync:fileReply", reqId, file),
+    onRemote: (cb) => {
+      const fn = (_e, payload) => cb(payload);
+      ipcRenderer.on("sync:remote", fn);
+      return () => ipcRenderer.removeListener("sync:remote", fn);
+    },
+    onNeedFile: (cb) => {
+      const fn = (_e, payload) => cb(payload);
+      ipcRenderer.on("sync:needFile", fn);
+      return () => ipcRenderer.removeListener("sync:needFile", fn);
+    },
+  },
   reminders: { sync: (list, board, label) => call("reminders:sync", list, board, label) },
   board: {
     load: (id) => call("board:load", id),

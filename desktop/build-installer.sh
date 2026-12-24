@@ -40,7 +40,7 @@ mkdir -p "$OUT"
 rm -rf "$APP" "$DMG"
 ditto "$ELECTRON_APP" "$APP"
 mkdir "$APP/Contents/Resources/app"
-for f in main.js preload.js fsbridge.js telegram.js reminders.js backup.js package.json; do [[ -f "$ROOT/$f" ]] && cp "$ROOT/$f" "$APP/Contents/Resources/app/"; done
+for f in main.js preload.js fsbridge.js telegram.js reminders.js backup.js sync.js package.json; do [[ -f "$ROOT/$f" ]] && cp "$ROOT/$f" "$APP/Contents/Resources/app/"; done
 ditto "$ROOT/web" "$APP/Contents/Resources/app/web"
 PLIST="$APP/Contents/Info.plist"
 plutil -replace CFBundleName -string "$NAME" "$PLIST"

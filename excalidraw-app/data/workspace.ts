@@ -184,4 +184,7 @@ export const activeProject: {
   name: string | null;
   parent: FileSystemDirectoryHandle | null;
   root: FileSystemDirectoryHandle | null;
-} = { name: null, parent: null, root: null };
+  /** unique id of the open canvas and the file handle it was opened with (used by sync) */
+  key: string | null;
+  handle: unknown;
+} = { name: null, parent: null, root: null, key: null, handle: null };

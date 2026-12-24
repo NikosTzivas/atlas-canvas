@@ -30,6 +30,7 @@
       "telegram.js",
       "reminders.js",
       "backup.js",
+      "sync.js",
       "package.json",
       "assets/**",
       "web/**"

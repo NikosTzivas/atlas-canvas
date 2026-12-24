@@ -6,6 +6,7 @@ const telegram = require("./telegram");
 const reminders = require("./reminders");
 const backup = require("./backup");
 const fsbridge = require("./fsbridge");
+const sync = require("./sync");
 const path = require("path");
 const fs = require("fs");
 const { pathToFileURL } = require("url");
@@ -216,7 +217,15 @@ app.whenReady().then(() => {
     return true;
   }));
 
+  ipcMain.handle("sync:status", guard(() => sync.status()));
+  ipcMain.handle("sync:setEnabled", guard((on) => sync.setEnabled(on)));
+  ipcMain.handle("sync:resetCode", guard(() => sync.resetCode()));
+  ipcMain.handle("sync:publish", guard((msg) => sync.publish(msg || {})));
+  ipcMain.handle("sync:unpublish", guard(() => sync.unpublish()));
+  ipcMain.handle("sync:fileReply", guard((reqId, file) => sync.fileReply(String(reqId), file)));
+
   createWindow();
+  sync.init({ getWindow: () => mainWindow });
   reminders.start();
   backup.start({ getWindow: () => mainWindow });
 

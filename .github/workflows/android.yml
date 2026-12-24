@@ -1,0 +1,55 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:app
+        env:
+          VITE_APP_ENABLE_ESLINT: "false"
+      # the same signing key between runs, so a new APK installs over the old one
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+      - name: Create the Android project
+        working-directory: mobile
+        run: |
+          cp -R ../excalidraw-app/build www
+          npm install --no-audit --no-fund
+          npx cap add android
+          # the Mac is reached over plain HTTP on your own network or Tailscale
+          sed -i 's/<application/<application android:usesCleartextTraffic="true" android:largeHeap="true"/' android/app/src/main/AndroidManifest.xml
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in android/app/src/main/res/mipmap-*; do
+            cp ../desktop/assets/icon.png "$d/ic_launcher.png"
+            cp ../desktop/assets/icon.png "$d/ic_launcher_round.png"
+            rm -f "$d/ic_launcher_foreground.png"
+          done
+      - name: Build
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-canvas-android
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

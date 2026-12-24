@@ -95,6 +95,9 @@ import {
   SYNC_BROWSER_TABS_TIMEOUT,
 } from "./app_constants";
 import { APP_ROUTES } from "./app_routes";
+import { SyncDialog } from "./components/SyncDialog";
+import { useAtlasSync } from "./data/sync";
+import { readClientSettings } from "./data/sync/client";
 import Collab, {
   collabAPIAtom,
   isCollaboratingAtom,
@@ -396,6 +399,13 @@ const ExcalidrawWrapper = () => {
   const [reminderOpen, setReminderOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  useAtlasSync(excalidrawAPI);
+  useEffect(() => {
+    const open = () => setSyncOpen(true);
+    window.addEventListener("atlas-open-sync", open);
+    return () => window.removeEventListener("atlas-open-sync", open);
+  }, []);
   const [galaxy, setGalaxy] = useState<{ landing: GalaxyLanding } | null>(null);
   const [moveDetail, setMoveDetail] = useState<MoveToPlanetDetail | null>(null);
   useEffect(() => {
@@ -788,7 +798,8 @@ const ExcalidrawWrapper = () => {
 
     // this check is redundant, but since this is a hot path, it's best
     // not to evaludate the nested expression every time
-    if (!LocalData.isSavePaused()) {
+    // a tablet in sync keeps its own copy (data/sync/client.ts)
+    if (!LocalData.isSavePaused() && (window.atlas || !readClientSettings())) {
       LocalData.save(elements, appState, files, () => {
         if (excalidrawAPI) {
           let didChange = false;
@@ -1080,6 +1091,15 @@ const ExcalidrawWrapper = () => {
                 <button
                   type="button"
                   className="reminder-btn atlas-gear"
+                  title="Sync"
+                  aria-label="Sync"
+                  onClick={() => setSyncOpen(true)}
+                >
+                  ⇅
+                </button>
+                <button
+                  type="button"
+                  className="reminder-btn atlas-gear"
                   title={tr("Backups")}
                   aria-label={tr("Backups")}
                   onClick={() => setBackupOpen(true)}
@@ -1345,6 +1365,7 @@ const ExcalidrawWrapper = () => {
         )}
       </Excalidraw>
       {reminderOpen && <ReminderBoard onClose={() => setReminderOpen(false)} />}
+      {syncOpen && <SyncDialog onClose={() => setSyncOpen(false)} />}
       {backupOpen && <BackupDialog onClose={() => setBackupOpen(false)} />}
       {moveDetail && (
         <MovePlanetDialog

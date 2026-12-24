@@ -156,3 +156,15 @@ Issues and pull requests are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) 
 ## Credits and license
 
 Built on [Excalidraw](https://github.com/excalidraw/excalidraw) by its contributors. MIT license, see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
+
+## Tablet sync (Android)
+
+The computer is the host: it shares the canvas that is open in it. The tablet keeps its own copy, works
+offline and merges when it sees the computer again.
+
+1. Computer: ⇅ button → “Share the open canvas with my tablet”.
+2. Tablet: install the APK (GitHub → Actions → **Android APK** → Run workflow → download the artifact).
+3. Tablet: menu → Sync → type the address and the code, then Connect.
+
+Both must be on the same Wi-Fi, or both on Tailscale. The connection is plain HTTP: use it on your own
+network or over Tailscale (which encrypts it), not on public Wi-Fi.

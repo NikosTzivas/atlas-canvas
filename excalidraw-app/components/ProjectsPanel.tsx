@@ -171,6 +171,8 @@ export const ProjectsPanel = ({
       activeProject.name = entry.name;
       activeProject.parent = entry.parent;
       activeProject.root = root;
+      activeProject.key = entry.key;
+      activeProject.handle = entry.handle; // the app state updates later than this line
       setActiveKey(entry.key);
       setAutosave(getSettings().autosave ? "saved" : "off");
 

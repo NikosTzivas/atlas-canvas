@@ -1,0 +1,54 @@
+.sync-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.sync-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--island-bg-color, #fff);
+  color: var(--text-primary-color, #1b1b1f);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+  user-select: text;
+
+  header,
+  .sync-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sync-row {
+    justify-content: flex-start;
+  }
+
+  form label {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  input:not([type="checkbox"]),
+  select,
+  button {
+    padding: 8px 10px;
+    border: 1px solid var(--default-border-color, #ccc);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  .sync-error {
+    color: #c92a2a;
+  }
+}

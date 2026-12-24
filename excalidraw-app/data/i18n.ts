@@ -7,6 +7,18 @@ export type Lang = "el" | "en";
  * Greek is looked up in EL; a missing entry simply shows the English text.
  */
 export const EL: Record<string, string> = {
+  "Connect": "Σύνδεση",
+  "Offline": "Εκτός σύνδεσης",
+  "No canvas on Mac": "Κανένας καμβάς στο Mac",
+  "Syncing…": "Συγχρονισμός…",
+  "Wrong code": "Λάθος κωδικός",
+  "Canvases": "Καμβάδες",
+  "Writing": "Εγγραφή",
+  "Read only": "Μόνο ανάγνωση",
+  "Turn on writing on this tablet?": "Να ενεργοποιηθεί η εγγραφή σε αυτό το tablet;",
+  "Are you sure? Changes stay only on this tablet until you press Merge.": "Σίγουρα; Οι αλλαγές μένουν μόνο στο tablet μέχρι να πατήσεις Merge.",
+  "Send {n} changes from this tablet to the Mac?": "Να σταλούν {n} αλλαγές από το tablet στο Mac;",
+  "Confirm the merge. If both devices changed the same element, only the newer change is kept.": "Επιβεβαίωσε το merge. Αν και οι δύο συσκευές άλλαξαν το ίδιο στοιχείο, μένει μόνο η νεότερη αλλαγή.",
   // project galaxy, bookmarks, spaced review
   "This canvas": "Αυτός ο καμβάς",
   "Whole project": "Όλο το project",

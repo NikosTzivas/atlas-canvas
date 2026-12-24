@@ -98,7 +98,7 @@ import { APP_ROUTES } from "./app_routes";
 import { SyncDialog } from "./components/SyncDialog";
 import { TabletSyncButton } from "./components/TabletSyncButton";
 import { useAtlasSync } from "./data/sync";
-import { isTablet } from "./data/sync/tablet";
+import { isTablet, useTabletWrite } from "./data/sync/tablet";
 import { readClientSettings } from "./data/sync/client";
 import Collab, {
   collabAPIAtom,
@@ -403,6 +403,7 @@ const ExcalidrawWrapper = () => {
   const [backupOpen, setBackupOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   useAtlasSync(excalidrawAPI);
+  const tabletWrite = useTabletWrite();
   useEffect(() => {
     const open = () => setSyncOpen(true);
     window.addEventListener("atlas-open-sync", open);
@@ -1032,7 +1033,7 @@ const ExcalidrawWrapper = () => {
       })}
     >
       <Excalidraw
-        viewModeEnabled={reminderOpen}
+        viewModeEnabled={reminderOpen || (isTablet() && !tabletWrite)}
         fontProviders={fontProviders}
         viewportStatusFrame={viewportStatusFrame}
         userToFollow={userToFollow}
@@ -1071,7 +1072,7 @@ const ExcalidrawWrapper = () => {
           <Region.Item collapse="render" priority={10} mobile="hide">
             {({ collapsed }) => (
               <div className="atlas-topbar">
-                <AutosaveButton compact={collapsed} />
+                {!isTablet() && <AutosaveButton compact={collapsed} />}
                 <button
                   type="button"
                   className="reminder-btn"
@@ -1196,7 +1197,7 @@ const ExcalidrawWrapper = () => {
 
         <AppSidebar />
         {excalidrawAPI && <AutosaveJournal excalidrawAPI={excalidrawAPI} />}
-        {excalidrawAPI && <AutosaveReminder excalidrawAPI={excalidrawAPI} />}
+        {excalidrawAPI && !isTablet() && <AutosaveReminder excalidrawAPI={excalidrawAPI} />}
 
         {errorMessage && (
           <ErrorDialog onClose={() => setErrorMessage("")}>
@@ -1369,7 +1370,7 @@ const ExcalidrawWrapper = () => {
         )}
       </Excalidraw>
       {reminderOpen && <ReminderBoard onClose={() => setReminderOpen(false)} />}
-      {!window.atlas && <TabletSyncButton />}
+      <TabletSyncButton excalidrawAPI={excalidrawAPI} />
       {syncOpen && <SyncDialog onClose={() => setSyncOpen(false)} />}
       {backupOpen && <BackupDialog onClose={() => setBackupOpen(false)} />}
       {moveDetail && (

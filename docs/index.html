@@ -43,7 +43,7 @@ footer{max-width:980px;margin:auto;padding:24px;color:var(--muted);font-size:13p
 </head>
 <body>
 <header><h1>Atlas Canvas</h1><p>A fork of Excalidraw built for very large, image-heavy canvases. This page explains how it works and lets you try the ideas with your own numbers. It also covers image search, the 3D Galaxy and the desktop downloads.</p></header>
-<nav><div><a href="#screens">Screens</a><a href="#architecture">Architecture</a><a href="#lazy">Lazy loading</a><a href="#ocr">Image search</a><a href="#galaxy">Galaxy</a><a href="#autosave">Autosave</a><a href="#themes">Themes</a><a href="#security">Security</a><a href="#download">Download</a></div></nav>
+<nav><div><a href="#screens">Screens</a><a href="#architecture">Architecture</a><a href="#lazy">Lazy loading</a><a href="#ocr">Image search</a><a href="#galaxy">Galaxy</a><a href="#autosave">Autosave</a><a href="#themes">Themes</a><a href="#security">Security</a><a href="#tablet">Tablet</a><a href="#download">Download</a></div></nav>
 <main>
 <section id="screens"><h2>Screens</h2><p class="lead">Real screenshots of the app.</p><img class="diagram" src="img/screenshot-editor-dark.png" alt="Editor with a dark theme"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-themes.png" alt="Settings, themes"><div style="height:14px"></div><img class="diagram" src="img/screenshot-settings-glass.png" alt="Settings, glass and wash"><div style="height:14px"></div><img class="diagram" src="img/screenshot-ocr-search.png" alt="Search finds text inside images"><div style="height:14px"></div><img class="diagram" src="img/screenshot-galaxy.png" alt="The Galaxy with planets joined by threads"></section>
 
@@ -95,6 +95,9 @@ footer{max-width:980px;margin:auto;padding:24px;color:var(--muted);font-size:13p
 <tr><td>IPC</td><td>Channels check the sender URL before acting.</td></tr>
 <tr><td>Telemetry</td><td>Analytics and error-reporting hosts removed; no account, no cloud.</td></tr>
 <tr><td>Repository</td><td>No secrets committed. Environment files contain only public upstream endpoints.</td></tr></tbody></table></section>
+<section id="tablet"><h2>Android tablet</h2><p class="lead">The computer shares the open canvas over your own network or Tailscale. The tablet keeps its own copy and works offline.</p>
+<table><tr><th>Button</th><th>What it does</th></tr><tr><td>🔒 Read only</td><td>The default at every start. Writing asks twice.</td></tr><tr><td>⟳ Sync</td><td>Takes the computer's changes, sends nothing.</td></tr><tr><td>⬆ Merge</td><td>Sends what was written on the tablet, after two confirmations.</td></tr><tr><td>📁</td><td>Lists the computer's canvases.</td></tr></table>
+<p class="note">Images arrive scaled down; originals stay on the computer. If both devices changed the same element, the newer change is kept. <a href="https://github.com/NikosTzivas/atlas-canvas/releases/download/android-latest/AtlasCanvas.apk">Download the APK</a>.</p></section>
 <section id="download"><h2>Download</h2><p class="lead">Desktop builds are attached to every release on GitHub. They are built automatically when a version tag is pushed.</p>
 <img class="diagram" src="img/desktop-builds.svg" alt="Tag, GitHub Actions on three systems, release files">
 <table><tr><th>System</th><th>Files</th></tr><tr><td>macOS</td><td><code>.dmg</code></td></tr><tr><td>Windows</td><td>Setup <code>.exe</code> and portable <code>.zip</code></td></tr><tr><td>Linux</td><td><code>.AppImage</code> and <code>.tar.gz</code></td></tr></table>

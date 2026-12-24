@@ -35,6 +35,7 @@ Upstream Excalidraw reads every embedded image into memory when a file is opened
 | Image search | The search panel also finds text inside pictures (English and Greek), using OCR that runs locally in the background. |
 | Bookmarks | Save named views (position and zoom) of a canvas and jump back with a click or Alt+1 … Alt+9. They are stored inside the .excalidraw file. |
 | Galaxy | Right-click a selection and choose Move to Planet: it becomes a card on a planet in a 3D galaxy, or a satellite tied to the planet by a rope. Planets can be joined with threads. Every canvas has its own galaxy; the **Whole project** switch shows every canvas of your folders as a solar system (the canvas is the sun, its planets orbit it) and opens a canvas from there. |
+| Android tablet | APK with the same editor. Read-only by default, keeps its own copy for offline use, and exchanges changes with the computer when you ask. See [Tablet sync](#tablet-sync-android). |
 | Desktop app | Electron shell for macOS, Windows and Linux: native folder dialog, tray icon, hide on close, launch at login. |
 
 ## How lazy loading works
@@ -113,6 +114,33 @@ Desktop builds for macOS (`.dmg`), Windows (`.exe` installer and portable `.zip`
 
 The builds are not code-signed: macOS asks you to right-click and choose Open the first time, and Windows SmartScreen shows an "unknown publisher" notice.
 
+## Tablet sync (Android)
+
+The computer is the host: it shares the canvas that is open in it. The tablet keeps its own copy of every
+canvas it has opened.
+
+**[Download the APK](../../releases/download/android-latest/AtlasCanvas.apk)**
+
+1. Computer: ⇅ button → “Share the open canvas with my tablet”. Leave it on.
+2. Tablet: install the APK, then ⇅ (or ⟳ Connect) → type the address and the code shown on the computer.
+3. Tablet: 📁 lists the canvases of the computer. Choosing one opens it on both.
+
+| Button on the tablet | What it does |
+| --- | --- |
+| 🔒 Read only | The default at every start. Switching to writing asks twice. |
+| ⟳ Sync | Takes the computer's changes. Sends nothing. |
+| ⬆ Merge (n) | Appears when something was written on the tablet. Asks twice, then sends it to the computer. |
+
+- Both must be on the same Wi-Fi, or both on Tailscale. The connection is plain HTTP: use it on your own
+  network or over Tailscale (which encrypts it), not on public Wi-Fi.
+- Images reach the tablet scaled down (1280 px by default); the originals stay on the computer.
+- When both devices changed the same element, the newer change is kept.
+- Reminders and the Galaxy are not synced.
+- Before a canvas is shared, a copy is kept in `.sync-backup` inside its folder (one per day).
+
+The APK is built by the [`Android APK`](.github/workflows/android.yml) workflow (Actions → Run workflow). It is
+a debug-signed build for your own devices.
+
 ## Repository layout
 
 | Path | Contents |
@@ -120,6 +148,7 @@ The builds are not code-signed: macOS asks you to right-click and choose Open th
 | `excalidraw-app/` | The web application: entry point, Atlas panels (`components/`), settings, themes, i18n and layout logic (`data/`), theme and motion styles. |
 | `packages/excalidraw/` | The editor library (upstream code with Atlas changes such as the minimap and Greek locale). |
 | `desktop/` | Electron shell for macOS, Windows and Linux: main process, file bridge, Telegram reminders, packaging config. |
+| `mobile/` | Capacitor wrapper that turns the web build into the Android APK. |
 | `docs/` | Interactive documentation page (served by GitHub Pages) and diagrams in `docs/img/`. |
 | `.github/` | CI, Pages deployment, issue and pull request templates. |
 
@@ -132,6 +161,7 @@ The builds are not code-signed: macOS asks you to right-click and choose Open th
 | File access | The main process shows the folder dialog and performs all reads and writes, limited to folders you added. Path traversal and symlink escapes are rejected. Writes use a temporary file and rename. |
 | IPC | Handlers verify the sender URL. |
 | Telemetry | Analytics and error-reporting endpoints removed. No account, no cloud. |
+| Tablet sync | Off until you switch it on. Every request needs the pairing code; after many wrong codes the server stops answering for a minute. |
 | Repository | No secrets. Environment files hold only public upstream endpoints. |
 
 ## Limitations
@@ -139,13 +169,13 @@ The builds are not code-signed: macOS asks you to right-click and choose Open th
 - The desktop builds are not signed (no Apple Developer ID, no Windows certificate).
 - Windows and Linux builds are produced by CI and have had less hands-on testing than the macOS app. On Linux the tray icon needs a desktop that supports it, and the Telegram token is stored through the system keyring when one is available.
 - Greek translations of Excalidraw's own menus are complete only where upstream provides them; Atlas panels are fully translated.
-- Real-time collaboration and Excalidraw+ features are removed.
+- Online collaboration and Excalidraw+ features are removed; tablet sync works only with your own computer.
+- The Android app has had little testing, and opening, saving and exporting files from its menu is not supported.
 - Electron main-process messages (menus, tray, Telegram errors) are not yet translated.
 
 ## Roadmap
 
 - Translate the Electron-side strings (menus, tray, Telegram errors).
-- Canvas bookmarks and quick navigation for very large boards.
 - Full-canvas PNG and SVG export that includes lazily loaded images.
 - Search across the text of all canvases in a project folder.
 
@@ -156,15 +186,3 @@ Issues and pull requests are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) 
 ## Credits and license
 
 Built on [Excalidraw](https://github.com/excalidraw/excalidraw) by its contributors. MIT license, see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
-
-## Tablet sync (Android)
-
-The computer is the host: it shares the canvas that is open in it. The tablet keeps its own copy, works
-offline and merges when it sees the computer again.
-
-1. Computer: ⇅ button → “Share the open canvas with my tablet”.
-2. Tablet: install the APK (GitHub → Actions → **Android APK** → Run workflow → download the artifact).
-3. Tablet: menu → Sync → type the address and the code, then Connect.
-
-Both must be on the same Wi-Fi, or both on Tailscale. The connection is plain HTTP: use it on your own
-network or over Tailscale (which encrypts it), not on public Wi-Fi.

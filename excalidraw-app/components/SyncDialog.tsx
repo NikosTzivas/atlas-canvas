@@ -93,7 +93,7 @@ const ClientPanel = () => {
         When to sync
         <select value={live ? "live" : "manual"} onChange={(e) => setLive(e.target.value === "live")}>
           <option value="manual">When I press ⟳ Sync (faster)</option>
-          <option value="live">Live, all the time</option>
+          <option value="live">Show the Mac's changes live</option>
         </select>
       </label>
       <label>

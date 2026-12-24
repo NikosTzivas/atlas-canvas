@@ -7,7 +7,7 @@ import { createStore, get, set } from "idb-keyval";
 
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
-import { mergeSnapshot } from "./merge";
+import { isNewer, mergeSnapshot } from "./merge";
 
 const SETTINGS_KEY = "atlas-sync-client";
 const TICK_MS = 150;
@@ -42,7 +42,17 @@ const setState = (next: ClientState) => {
   }
 };
 
-type Saved = { elements: any[] };
+/** host = element versions the Mac had at the last exchange; what differs is still only here */
+type Saved = { elements: any[]; host?: [string, number][] };
+
+let pending = 0;
+export const clientPending = () => pending;
+const setPending = (n: number) => {
+  if (n !== pending) {
+    pending = n;
+    window.dispatchEvent(new Event("atlas-sync-state"));
+  }
+};
 
 /** images on their way, for the progress counter */
 let progress = { done: 0, total: 0 };
@@ -54,7 +64,10 @@ const setProgress = (done: number, total: number) => {
 
 /** what the UI can ask of a running client */
 export type TabletSync = {
+  /** takes the Mac's changes; sends nothing */
   syncNow(): Promise<unknown>;
+  /** sends what was written here to the Mac, then takes its changes */
+  merge(): Promise<unknown>;
   list(): Promise<{ canvases: (SyncProject & { saved: boolean })[]; online: boolean }>;
   open(key: string): Promise<unknown>;
   current(): string | null;
@@ -69,7 +82,7 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
   const url = settings.url.replace(/\/+$/, "");
   let canvasId: string | null = null; // canvas on screen here
   let hostId: string | null = null; // canvas the Mac is sharing
-  let pushed = new Map<string, number>();
+  let host = new Map<string, number>();
   const sentFiles = new Set<string>();
   const stashed = new Set<string>();
   let loading = false;
@@ -116,7 +129,7 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
         }
       }
     }
-    await set(`canvas:${canvasId}`, { elements }, store);
+    await set(`canvas:${canvasId}`, { elements, host: [...host] }, store);
     await set("last", canvasId, store);
   };
 
@@ -199,6 +212,25 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
     }
   };
 
+  /** written here and not on the Mac yet */
+  const unsent = () =>
+    (api.getSceneElementsIncludingDeleted() as readonly any[]).filter(
+      (el) => host.get(el.id) !== el.version && !(el.isDeleted && !host.has(el.id)),
+    );
+  const countUnsent = () => setPending(canvasId ? unsent().length : 0);
+  /**
+   * after applying the Mac's changes: the editor may renumber elements on its own (two devices adding
+   * on top at once), so everything that was not written here counts as equal to the Mac
+   */
+  const adopt = (written: Set<string>) => {
+    for (const el of api.getSceneElementsIncludingDeleted()) {
+      if (!written.has(el.id)) {
+        host.set(el.id, el.version);
+      }
+    }
+    countUnsent();
+  };
+
   const push = async (elements: readonly any[]) => {
     if (!elements.length || !hostId || hostId !== canvasId) {
       return;
@@ -220,7 +252,7 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
     }
     await call("/v1/elements", { canvasId, elements });
     for (const el of elements) {
-      pushed.set(el.id, el.version);
+      host.set(el.id, el.version);
     }
     dirty = true;
   };
@@ -234,13 +266,16 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
     stashed.clear();
     api.updateScene({ elements: [], captureUpdate: CaptureUpdateAction.NEVER });
     api.history.clear();
+    host = new Map(saved?.host ?? (saved?.elements ?? []).map((el) => [el.id, el.version]));
     show(saved?.elements ?? []);
     await set("last", id, store);
     return saved?.elements ?? [];
   };
 
-  /** takes everything the Mac has and sends everything we have */
-  const join = async () => {
+  /**
+   * takes everything the Mac has. What was written here stays here, unless `send` is true (Merge).
+   */
+  const join = async (send = false) => {
     const snap = await call("/v1/snapshot");
     hostId = snap.canvasId;
     if (!hostId) {
@@ -249,20 +284,47 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
     }
     const local: any[] =
       hostId === canvasId ? [...api.getSceneElementsIncludingDeleted()] : await switchTo(hostId);
-    const { elements, toPush } = mergeSnapshot<any>(local, snap.elements);
-    pushed = new Map(snap.elements.map((el: any) => [el.id, el.version]));
+    const written = new Set<string>(unsent().map((el) => el.id));
+    const mine = new Map(local.map((el) => [el.id, el]));
+    for (const el of snap.elements) {
+      if (written.has(el.id) && isNewer(el, mine.get(el.id))) {
+        written.delete(el.id);
+      }
+    }
+    const { elements } = mergeSnapshot<any>(local, snap.elements);
+    host = new Map(snap.elements.map((el: any) => [el.id, el.version]));
     show(elements);
-    await push(toPush);
+    adopt(written);
+    if (send) {
+      await push(unsent());
+    }
     await save();
+    countUnsent();
     setState(settings.live ? "live" : "synced");
     void loadImages();
   };
 
-  const syncNow = () =>
+  /** asks the Mac to show a canvas and waits for it (a big one takes a while) */
+  const openOnMac = async (key: string) => {
+    if ((await call("/v1/snapshot")).canvasId === key) {
+      return true;
+    }
+    await call("/v1/open", { key });
+    for (let i = 0; i < 90; i++) {
+      await new Promise((resolve) => window.setTimeout(resolve, 700));
+      if ((await call("/v1/snapshot")).canvasId === key) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  /** runs one exchange with the Mac and shows the offline state if it cannot be reached */
+  const exchange = (job: () => Promise<unknown>) =>
     serial(async () => {
       setState("syncing");
       try {
-        await join();
+        await job();
       } catch (error) {
         hostId = null;
         if (clientState() !== "badcode") {
@@ -270,6 +332,18 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
         }
         throw error;
       }
+    });
+
+  const syncNow = () => exchange(() => join());
+
+  const merge = () =>
+    exchange(async () => {
+      // merge the canvas that is on the tablet, not whatever the Mac happens to show
+      if (canvasId && !(await openOnMac(canvasId))) {
+        setState("waiting");
+        return;
+      }
+      await join(true);
     });
 
   // live mode: the Mac tells us about every change. Manual mode: nothing moves until Sync is pressed
@@ -289,6 +363,13 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
         if (msg.type === "scene") {
           await join();
         } else if (msg.type === "elements" && msg.canvasId === canvasId) {
+          const written = new Set<string>(unsent().map((el) => el.id));
+          const mine = new Map(api.getSceneElementsIncludingDeleted().map((el) => [el.id, el]));
+          for (const el of msg.elements) {
+            if (written.has(el.id) && isNewer(el, mine.get(el.id) as any)) {
+              written.delete(el.id);
+            }
+          }
           const remote = restoreElements(msg.elements, null);
           const merged = reconcileElements(
             api.getSceneElementsIncludingDeleted(),
@@ -296,9 +377,10 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
             api.getAppState(),
           );
           for (const el of msg.elements) {
-            pushed.set(el.id, el.version);
+            host.set(el.id, el.version);
           }
           api.updateScene({ elements: merged, captureUpdate: CaptureUpdateAction.NEVER });
+          adopt(written);
           dirty = true;
           void loadImages();
         }
@@ -308,6 +390,7 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
 
   tabletSync = {
     syncNow,
+    merge,
     current: () => canvasId,
     list: async () => {
       let canvases = await get<SyncProject[]>("projects", store);
@@ -329,21 +412,17 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
       serial(async () => {
         setState("syncing");
         try {
-          await call("/v1/open", { key });
-          // the Mac may need a while for a big canvas
-          for (let i = 0; i < 90; i++) {
-            if ((await call("/v1/snapshot")).canvasId === key) {
-              await join();
-              return;
-            }
-            await new Promise((resolve) => window.setTimeout(resolve, 700));
+          if (await openOnMac(key)) {
+            await join();
+          } else {
+            setState("waiting");
           }
-          setState("waiting");
         } catch {
           // no Mac: show the copy kept here, if there is one
           hostId = null;
           if (await get(`canvas:${key}`, store)) {
             await switchTo(key);
+            countUnsent();
             void loadImages();
           }
           setState("offline");
@@ -362,7 +441,9 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
     const saved = last ? await get<Saved>(`canvas:${last}`, store) : undefined;
     if (last && saved && !canvasId) {
       canvasId = last;
+      host = new Map(saved.host ?? saved.elements.map((el) => [el.id, el.version]));
       show(saved.elements);
+      countUnsent();
       void loadImages();
     }
   });
@@ -383,9 +464,7 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
       if (sum !== versions) {
         versions = sum;
         dirty = true;
-      }
-      if (settings.live && hostId && hostId === canvasId) {
-        await push(elements.filter((el) => pushed.get(el.id) !== el.version));
+        countUnsent();
       }
       if (dirty && Date.now() - lastSave > SAVE_MS) {
         await save();
@@ -408,6 +487,7 @@ export const startSyncClient = (api: ExcalidrawImperativeAPI, settings: ClientSe
     document.removeEventListener("visibilitychange", onHide);
     events?.close();
     tabletSync = null;
+    setPending(0);
     void serial(save);
     setState("off");
   };

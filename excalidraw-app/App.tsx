@@ -98,6 +98,7 @@ import { APP_ROUTES } from "./app_routes";
 import { SyncDialog } from "./components/SyncDialog";
 import { TabletSyncButton } from "./components/TabletSyncButton";
 import { useAtlasSync } from "./data/sync";
+import { useBackgroundClose } from "./data/background";
 import { isTablet, useTabletWrite } from "./data/sync/tablet";
 import { readClientSettings } from "./data/sync/client";
 import Collab, {
@@ -403,6 +404,7 @@ const ExcalidrawWrapper = () => {
   const [backupOpen, setBackupOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   useAtlasSync(excalidrawAPI);
+  useBackgroundClose(excalidrawAPI);
   const tabletWrite = useTabletWrite();
   useEffect(() => {
     const open = () => setSyncOpen(true);

@@ -12,6 +12,7 @@ const MAX_BODY = 60 * 1024 * 1024;
 const FILE_TIMEOUT = 60000;
 
 let getWindow = () => null;
+let wake = async () => {};
 let server = null;
 let lastError = "";
 let failedAuth = 0;
@@ -212,6 +213,8 @@ async function handle(req, res) {
     req.on("close", () => clients.delete(res));
     return;
   }
+  // the window may be closed to save memory: open it again (hidden) before answering
+  await wake();
   if (req.method === "GET" && url.pathname === "/v1/snapshot") {
     return reply(res, 200, { canvasId: hub.canvasId, name: hub.name, elements: [...hub.elements.values()] });
   }
@@ -283,6 +286,7 @@ function stop() {
 module.exports = {
   init(opts) {
     getWindow = opts.getWindow;
+    wake = opts.wake || wake;
     cfg = readCfg();
     saveCfg();
     if (cfg.enabled) start();
@@ -304,5 +308,6 @@ module.exports = {
   },
   publish,
   unpublish,
+  hasCanvas: () => !!hub.canvasId,
   fileReply,
 };

@@ -35,8 +35,53 @@ protocol.registerSchemesAsPrivileged([
 
 const isOurs = (url) => typeof url === "string" && url.startsWith(ORIGIN);
 
-function createWindow() {
+// A closed window is really closed, so the canvas and its images leave the memory. The menu bar
+// process stays for reminders, backups and tablet sync.
+const TABLET_IDLE_MS = 5 * 60 * 1000;
+let lastTabletRequest = 0;
+let waking = null;
+
+/** closes a hidden window, but only when the page says nothing can be lost */
+async function releaseWindow(win) {
+  if (win.releasing) return;
+  win.releasing = true;
+  try {
+    const safe = await win.webContents.executeJavaScript(
+      "window.__atlasPrepareClose ? window.__atlasPrepareClose() : false",
+    );
+    if (safe === true && !win.isDestroyed() && !win.isVisible()) {
+      win.background = true;
+      win.close();
+    }
+  } catch (e) {
+    console.warn("window kept open", e.message);
+  } finally {
+    win.releasing = false;
+  }
+}
+
+/** the tablet asked for something: load the last canvas in a window that is not shown */
+function wakeForTablet() {
+  lastTabletRequest = Date.now();
+  if (waking) return waking;
+  if (mainWindow && !mainWindow.isDestroyed()) return Promise.resolve();
+  const win = createWindow({ show: false });
+  win.forTablet = true;
+  waking = (async () => {
+    const start = Date.now();
+    while (Date.now() - start < 30000) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (win.isDestroyed() || sync.hasCanvas()) break;
+      if (!win.webContents.isLoading() && Date.now() - start > 10000) break;
+    }
+    waking = null;
+  })();
+  return waking;
+}
+
+function createWindow({ show = true } = {}) {
   const win = new BrowserWindow({
+    show,
     width: 1440,
     height: 900,
     backgroundColor: "#ffffff",
@@ -63,6 +108,11 @@ function createWindow() {
 
   // Excalidraw asks "leave site?" when there are unsaved changes
   win.webContents.on("will-prevent-unload", (event) => {
+    if (win.background) {
+      // something is not saved after all: stay open in the background, ask nothing
+      win.background = false;
+      return;
+    }
     const choice = dialog.showMessageBoxSync(win, {
       type: "warning",
       buttons: ["Μένω", "Έξοδος χωρίς αποθήκευση"],
@@ -74,12 +124,22 @@ function createWindow() {
     if (choice === 1) event.preventDefault(); // allow closing
   });
 
-  // closing the window keeps the app (and the reminders) running in the menu bar; Cmd+Q really quits
+  // closing hides at once, then frees the window; the app stays in the menu bar. Cmd+Q really quits
   win.on("close", (e) => {
-    if (!quitting) {
+    if (!quitting && !win.background) {
       e.preventDefault();
       win.hide();
+      releaseWindow(win);
     }
+  });
+  win.on("show", () => {
+    win.forTablet = false;
+  });
+  win.on("closed", () => {
+    if (mainWindow !== win) return;
+    mainWindow = null;
+    // no page: nothing is shared, so a tablet cannot send changes that nobody would save
+    sync.unpublish();
   });
 
   win.loadURL(`${ORIGIN}/index.html`);
@@ -93,7 +153,9 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    if (mainWindow) {
+    if (!app.isReady()) return;
+    if (!mainWindow) createWindow();
+    else {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();
       mainWindow.focus();
@@ -225,7 +287,14 @@ app.whenReady().then(() => {
   ipcMain.handle("sync:fileReply", guard((reqId, file) => sync.fileReply(String(reqId), file)));
 
   createWindow();
-  sync.init({ getWindow: () => mainWindow });
+  sync.init({ getWindow: () => mainWindow, wake: wakeForTablet });
+  // a window opened only for the tablet goes away again when the tablet is quiet
+  setInterval(() => {
+    const win = mainWindow;
+    if (win && win.forTablet && !win.isVisible() && Date.now() - lastTabletRequest > TABLET_IDLE_MS) {
+      releaseWindow(win);
+    }
+  }, 60000);
   reminders.start();
   backup.start({ getWindow: () => mainWindow });
 
@@ -271,5 +340,5 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => {
-  // stay alive: reminders are sent from here
+  // stay alive: reminders, backups and tablet sync run from here
 });

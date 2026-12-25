@@ -36,7 +36,7 @@ Upstream Excalidraw reads every embedded image into memory when a file is opened
 | Bookmarks | Save named views (position and zoom) of a canvas and jump back with a click or Alt+1 … Alt+9. They are stored inside the .excalidraw file. |
 | Galaxy | Right-click a selection and choose Move to Planet: it becomes a card on a planet in a 3D galaxy, or a satellite tied to the planet by a rope. Planets can be joined with threads. Every canvas has its own galaxy; the **Whole project** switch shows every canvas of your folders as a solar system (the canvas is the sun, its planets orbit it) and opens a canvas from there. |
 | Android tablet | APK with the same editor. Read-only by default, keeps its own copy for offline use, and exchanges changes with the computer when you ask. See [Tablet sync](#tablet-sync-android). |
-| Desktop app | Electron shell for macOS, Windows and Linux: native folder dialog, tray icon, hide on close, launch at login. |
+| Desktop app | Electron shell for macOS, Windows and Linux: native folder dialog, tray icon, closing the window frees its memory (reminders, backups and tablet sync stay in the menu bar), launch at login. |
 
 ## How lazy loading works
 
